@@ -1,0 +1,23 @@
+# Fixed name, so every worktree on one computer shares this database
+name: e-commerce
+
+services:
+  db:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: store
+      POSTGRES_PASSWORD: store
+      POSTGRES_DB: store
+    ports:
+      # 5433 so it does not clash with a Postgres already installed on your machine
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - db-data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h localhost -U store -d store"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:

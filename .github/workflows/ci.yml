@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATABASE_URL: postgres://store:store@localhost:5433/store
+    services:
+      db:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: store
+          POSTGRES_PASSWORD: store
+          POSTGRES_DB: store
+        ports: ["5433:5432"]
+        options: >-
+          --health-cmd "pg_isready -h localhost -U store -d store"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - name: Schema changes have a migration
+        run: |
+          npm run db:generate
+          test -z "$(git status --porcelain drizzle)"
+      - run: npm run db:migrate
+      - run: npm run db:seed
+      - run: npm run build
