@@ -8,6 +8,13 @@
       "when": 1798130734972,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798157400025,
+      "tag": "0001_exchange_rates",
+      "breakpoints": true
     }
   ]
 }

@@ -13,6 +13,17 @@
 | Formatting and lint | Biome | One tool and one style, so agents don't create formatting noise. |
 | Checks | GitHub Actions | Every pull request gets the same checks, whichever agent wrote it. |
 
+## Payments and currency
+
+- **Provider:** XPay Egypt ([docs](https://xpayeg.github.io/docs/api-payments)). It charges in EGP, USD, EUR, SAR, AED and GBP.
+- **Prices:** entered in SAR and converted at the daily exchange rate.
+- **Currency shown:** Saudi Arabia SAR, Egypt EGP, UAE AED, UK GBP, euro countries EUR, everywhere else USD. If the country is unknown, SAR.
+- **Rates:** [ExchangeRate-API](https://www.exchangerate-api.com/docs/free) open access, free and without a key. It requires a link on pages that use its rates. Rates are kept in our database and refreshed after 12 hours. If the service is down we use the saved rates for up to 3 days, then show SAR.
+
+## Language
+
+Arabic only, right to left, with the Cairo font and 0-9 digits. Texts are written directly in the components. If we add a second language later, we will need a translation library and will have to move them out.
+
 ## Add when a feature needs it
 
 - **Better Auth** for customer and admin accounts
@@ -21,9 +32,7 @@
 
 ## Still open
 
-- **X-pay:** several unrelated providers use this name. Confirm which one we have an account with.
-- **Currency and languages:** the currency is a `USD` placeholder in `src/lib/money.ts`. Arabic would need right-to-left layout, which is cheapest to add early.
-- **Hosting:** any host that runs Node.js and PostgreSQL will work.
+- **Hosting:** any host that runs Node.js and PostgreSQL will work, but it must sit behind Vercel or Cloudflare. They tell us the visitor's country; without them everyone sees SAR.
 
 ## Known issue
 

@@ -15,7 +15,7 @@ rules **here only**. Antigravity ignores `AGENTS.md` files in subfolders.
 ## Where code goes
 
 - `src/app/` – routes and layouts only; keep them thin
-- `src/features/<area>/` – queries, actions and components for one area (`catalog`, later `cart`, `checkout`, `orders`, `accounts`, `admin`)
+- `src/features/<area>/` – queries, actions and components for one area (`catalog`, `pricing`, later `cart`, `checkout`, `orders`, `accounts`, `admin`)
 - `src/db/schema/<area>.ts` – tables for one area, exported from `index.ts`
 - `src/lib/` – small helpers used by several areas
 
@@ -24,6 +24,8 @@ Stay inside the area your task is about. If you must change another area, say so
 ## Rules that protect money and customers
 
 - Store money as whole minor units (`priceMinor`), never floats. Display it with `formatMoney`.
+- Product prices are in SAR. Get the visitor's currency and rate from `getVisitorPricing`, and convert with `convertFromBase`. Never hard-code a rate.
+- Save the currency, the exchange rate and the converted amounts on each order. Charge and refund those saved amounts, never a newly converted one.
 - Calculate prices, discounts, shipping and totals on the server from the database. Never trust an amount sent by the browser.
 - Copy the product name and price onto each order line, so later price changes do not alter old orders.
 - Reduce stock and create the order in one database transaction.
@@ -33,6 +35,13 @@ Stay inside the area your task is about. If you must change another area, say so
 - Check permission inside every server action and route handler, not only in the page or layout.
 - Validate all outside input on the server.
 - Never commit secrets. Add new variables to `.env.example` with a harmless value.
+
+## Language and layout
+
+- The store is in Arabic only, right to left. Every text a customer can see is in clear Modern Standard Arabic, including errors, emails and page titles.
+- Code, comments, commits and docs are in English. Slugs in URLs use English letters.
+- Use Tailwind's direction-aware classes (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`), not left and right ones. Mirror arrows and other directional icons.
+- Show digits as 0-9. Put `dir="ltr"` on phone numbers, codes and English text inside Arabic.
 
 ## Working together
 

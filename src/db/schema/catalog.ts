@@ -16,7 +16,7 @@ export const products = pgTable(
     slug: text().notNull().unique(),
     name: text().notNull(),
     description: text().notNull().default(""),
-    /** Price in the currency's smallest unit (cents, piastres). Never a float. */
+    /** Price in halalas (SAR x 100), the base currency. Never a float. */
     priceMinor: integer("price_minor").notNull(),
     stock: integer().notNull().default(0),
     active: boolean().notNull().default(true),
