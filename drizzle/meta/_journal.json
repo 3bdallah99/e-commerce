@@ -15,6 +15,13 @@
       "when": 1798157400025,
       "tag": "0001_exchange_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798310975971,
+      "tag": "0002_digital_store_catalog",
+      "breakpoints": true
     }
   ]
 }
