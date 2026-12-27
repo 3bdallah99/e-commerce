@@ -1,10 +1,14 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { BrandLogo } from "@/features/brand/logo";
+import { Marquee } from "@/features/brand/marquee";
+import { getHeaderCartCount } from "@/features/cart/queries";
 import { getVisitorPricing } from "@/features/pricing/visitor-pricing";
 import type { Currency } from "@/lib/money";
 import { SERVICE_LABELS, SERVICE_TYPES } from "./categories";
-import { GlobeCurrencyIcon, SearchIcon, StoreEmblemIcon } from "./icons";
+import { GlobeCurrencyIcon, SearchIcon, ShoppingBagIcon } from "./icons";
+import { MobileBottomNav, MobileMenuDrawer } from "./mobile-nav";
 
 const CURRENCY_NAMES_AR: Record<Currency, string> = {
   SAR: "ريال سعودي",
@@ -21,85 +25,138 @@ async function VisitorCurrencyBadge() {
 
   return (
     <div
-      className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-slate-200"
+      className="hidden items-center gap-2 rounded-md border-2 border-bone/25 px-3 py-1.5 text-xs font-semibold text-bone sm:inline-flex"
       title="تُعرض الأسعار تلقائياً حسب بلدك"
     >
-      <GlobeCurrencyIcon className="h-3.5 w-3.5 text-blue-400" />
-      <span className="text-slate-400">العملة:</span>
-      <span className="font-semibold text-white">
-        {CURRENCY_NAMES_AR[currency]}
-      </span>
+      <GlobeCurrencyIcon className="h-4 w-4 text-lilac" />
+      <span className="text-bone/60">العملة</span>
+      <span>{CURRENCY_NAMES_AR[currency]}</span>
     </div>
   );
 }
 
 function CurrencyBadgeFallback() {
   return (
-    <div className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3.5 py-1.5 text-xs text-slate-400">
-      <GlobeCurrencyIcon className="h-3.5 w-3.5 text-blue-400/60" />
+    <div className="hidden items-center gap-2 rounded-md border-2 border-bone/15 px-3 py-1.5 text-xs text-bone/50 sm:inline-flex">
+      <GlobeCurrencyIcon className="h-4 w-4" />
       <span>العملة…</span>
     </div>
   );
 }
 
+async function MobileDrawerStream() {
+  await connection();
+  const { currency } = await getVisitorPricing();
+  return <MobileMenuDrawer currencyLabel={CURRENCY_NAMES_AR[currency]} />;
+}
+
+async function HeaderCartPill() {
+  const count = await getHeaderCartCount();
+
+  return (
+    <Link
+      href="/cart"
+      aria-label={count > 0 ? `سلة المشتريات (${count})` : "سلة المشتريات"}
+      className="btn-brand min-h-10 px-3 py-1.5 text-sm sm:px-4"
+    >
+      <ShoppingBagIcon className="h-4 w-4" />
+      <span className="hidden sm:inline">السلة</span>
+      {count > 0 && (
+        <span className="inline-flex min-w-5 items-center justify-center rounded bg-tag px-1.5 font-display text-[13px] leading-5 text-ink">
+          {count}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+function CartPillFallback() {
+  return (
+    <Link
+      href="/cart"
+      aria-label="سلة المشتريات"
+      className="btn-brand min-h-10 px-3 py-1.5 text-sm sm:px-4"
+    >
+      <ShoppingBagIcon className="h-4 w-4" />
+      <span className="hidden sm:inline">السلة</span>
+    </Link>
+  );
+}
+
+async function MobileBottomDockStream() {
+  const count = await getHeaderCartCount();
+  return <MobileBottomNav cartCount={count} />;
+}
+
 export function StoreHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b border-white/[0.07] bg-[#090a0f]/80 backdrop-blur-2xl">
-      <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
-        {/* Brand & Main Navigation */}
-        <div className="flex items-center gap-8">
-          <Link
-            href="/"
-            className="group flex items-center gap-3 focus:outline-none"
-          >
-            <StoreEmblemIcon className="h-9 w-9 shrink-0 shadow-[0_0_24px_rgba(37,99,235,0.45)] transition-transform duration-300 group-hover:scale-105" />
-            <div className="flex flex-col">
-              <span className="text-base font-extrabold tracking-tight text-white sm:text-lg">
-                بلاي فولت
-              </span>
-              <span className="text-[11px] text-slate-400">
-                شحن ألعاب • مفاتيح رقمية • تأجير حسابات
-              </span>
-            </div>
-          </Link>
+    <>
+      <header className="sticky top-0 z-40">
+        <Marquee />
 
-          <nav
-            aria-label="أقسام المتجر"
-            className="hidden items-center gap-1 lg:flex"
-          >
-            <Link
-              href="/#catalog"
-              className="rounded-full px-3.5 py-1.5 text-sm font-semibold text-white/90 transition-colors hover:bg-white/[0.06] hover:text-white"
-            >
-              اكتشف المتجر
-            </Link>
-            {SERVICE_TYPES.map((service) => (
+        <div className="stitch-b relative bg-ink/95 backdrop-blur">
+          <div className="mx-auto flex max-w-7xl items-center justify-between gap-2.5 px-3.5 py-2.5 sm:gap-4 sm:px-6 lg:px-8">
+            <div className="flex min-w-0 items-center gap-2.5 lg:gap-8">
+              <Suspense fallback={<MobileMenuDrawer />}>
+                <MobileDrawerStream />
+              </Suspense>
+
               <Link
-                key={service}
-                href={`/?service=${service}#catalog`}
-                className="rounded-full px-3.5 py-1.5 text-sm font-medium text-slate-300 transition-colors hover:bg-white/[0.06] hover:text-white"
+                href="/"
+                aria-label="بلاي فولت — الصفحة الرئيسية"
+                className="group min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac"
               >
-                {SERVICE_LABELS[service]}
+                <BrandLogo />
               </Link>
-            ))}
-          </nav>
-        </div>
 
-        {/* Utility Actions */}
-        <div className="flex items-center gap-2.5">
-          <Link
-            href="/#catalog-search"
-            aria-label="البحث في الألعاب والباقات"
-            className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/[0.04] px-3.5 py-1.5 text-xs font-medium text-slate-200 transition-colors hover:border-white/20 hover:bg-white/[0.08]"
-          >
-            <SearchIcon className="h-3.5 w-3.5 text-slate-300" />
-            <span className="hidden sm:inline">ابحث في المتجر</span>
-          </Link>
-          <Suspense fallback={<CurrencyBadgeFallback />}>
-            <VisitorCurrencyBadge />
-          </Suspense>
+              <nav
+                aria-label="أقسام المتجر"
+                className="hidden items-center gap-1 lg:flex"
+              >
+                <Link
+                  href="/#catalog"
+                  className="rounded-md px-3 py-1.5 font-display text-lg text-bone transition-colors hover:text-lilac"
+                >
+                  <span className="marker">المتجر</span>
+                </Link>
+                {SERVICE_TYPES.map((service) => (
+                  <Link
+                    key={service}
+                    href={`/?service=${service}#catalog`}
+                    className="rounded-md px-3 py-1.5 font-display text-lg text-bone/75 transition-colors hover:text-lilac"
+                  >
+                    {SERVICE_LABELS[service]}
+                  </Link>
+                ))}
+              </nav>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-2">
+              <Link
+                href="/#catalog-search"
+                aria-label="البحث في الألعاب والباقات"
+                className="btn-ghost min-h-10 min-w-10 px-3 py-1.5 text-sm"
+              >
+                <SearchIcon className="h-4 w-4" />
+                <span className="hidden md:inline">بحث</span>
+              </Link>
+
+              <Suspense fallback={<CurrencyBadgeFallback />}>
+                <VisitorCurrencyBadge />
+              </Suspense>
+
+              <Suspense fallback={<CartPillFallback />}>
+                <HeaderCartPill />
+              </Suspense>
+            </div>
+          </div>
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* Rendered outside <header> so it is not trapped by the sticky header */}
+      <Suspense fallback={null}>
+        <MobileBottomDockStream />
+      </Suspense>
+    </>
   );
 }

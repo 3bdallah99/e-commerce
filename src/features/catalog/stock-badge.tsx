@@ -1,5 +1,6 @@
 const LOW_STOCK_THRESHOLD = 5;
 
+/** Small status stamp. Colors are functional (green, yellow, red), not decorative. */
 export function StockBadge({
   stock,
   compact = false,
@@ -9,26 +10,17 @@ export function StockBadge({
 }) {
   if (stock <= 0) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-rose-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-rose-200 ring-1 ring-rose-400/35 backdrop-blur-md">
-        <span className="h-1.5 w-1.5 rounded-full bg-rose-400" />
-        <span>نفدت الكمية</span>
-      </span>
+      <span className="stamp bg-hot text-ink text-[11px]">نفدت الكمية</span>
     );
   }
 
   if (stock <= LOW_STOCK_THRESHOLD) {
     return (
-      <span className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/20 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200 ring-1 ring-amber-400/40 backdrop-blur-md">
-        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-amber-400" />
-        <span>{compact ? `متبقٍ ${stock}` : `متاح ${stock} فقط`}</span>
+      <span className="stamp bg-tag text-ink text-[11px]">
+        {compact ? `متبقٍ ${stock}` : `متاح ${stock} فقط`}
       </span>
     );
   }
 
-  return (
-    <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-200 ring-1 ring-emerald-400/30 backdrop-blur-md">
-      <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-      <span>متوفر فوراً</span>
-    </span>
-  );
+  return <span className="stamp bg-ok text-ink text-[11px]">متوفر فوراً</span>;
 }

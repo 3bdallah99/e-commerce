@@ -1,32 +1,16 @@
-import type { SVGProps } from "react";
+﻿import type { SVGProps } from "react";
 
 type IconProps = SVGProps<SVGSVGElement>;
 
-export function StoreEmblemIcon(props: IconProps) {
+export function HomeIcon(props: IconProps) {
   return (
-    <svg viewBox="0 0 36 36" fill="none" aria-hidden="true" {...props}>
-      <rect
-        x="2"
-        y="2"
-        width="32"
-        height="32"
-        rx="10"
-        className="fill-blue-600"
-      />
-      <rect
-        x="2.5"
-        y="2.5"
-        width="31"
-        height="31"
-        rx="9.5"
-        className="stroke-white/25"
-      />
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
       <path
-        d="M11.5 14.5C12.2 12.8 13.8 11.8 15.6 11.8H20.4C22.2 11.8 23.8 12.8 24.5 14.5L26 18.4C26.7 20.3 25.3 22.4 23.2 22.4C22.1 22.4 21.1 21.8 20.5 20.8L19.7 19.5H16.3L15.5 20.8C14.9 21.8 13.9 22.4 12.8 22.4C10.7 22.4 9.3 20.3 10 18.4L11.5 14.5Z"
-        className="fill-white"
+        d="M3.5 11L12 3.8L20.5 11V19.5C20.5 20.1 20 20.6 19.4 20.6H14.5V14.5H9.5V20.6H4.6C4 20.6 3.5 20.1 3.5 19.5V11Z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinejoin="round"
       />
-      <circle cx="14.6" cy="16.2" r="1.2" className="fill-blue-600" />
-      <circle cx="21.4" cy="16.2" r="1.2" className="fill-blue-600" />
     </svg>
   );
 }
@@ -214,6 +198,39 @@ export function CheckCircleIcon(props: IconProps) {
         d="M8.5 12.3L10.8 14.6L15.6 9.8"
         stroke="currentColor"
         strokeWidth="1.9"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function ShoppingBagIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M6.2 7.5H17.8L19 19.5C19.1 20.6 18.2 21.5 17.1 21.5H6.9C5.8 21.5 4.9 20.6 5 19.5L6.2 7.5Z"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M9 9.5V6.5C9 4.8 10.3 3.5 12 3.5C13.7 3.5 15 4.8 15 6.5V9.5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function TrashIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M4.5 7H19.5M9.5 7V4.8C9.5 4.1 10.1 3.5 10.8 3.5H13.2C13.9 3.5 14.5 4.1 14.5 4.8V7M6.8 7L7.6 19.2C7.7 20.2 8.5 21 9.5 21H14.5C15.5 21 16.3 20.2 16.4 19.2L17.2 7"
+        stroke="currentColor"
+        strokeWidth="1.8"
         strokeLinecap="round"
         strokeLinejoin="round"
       />

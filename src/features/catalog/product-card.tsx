@@ -1,12 +1,13 @@
-import Link from "next/link";
+﻿import Link from "next/link";
 import { type Currency, convertFromBase, formatMoney } from "@/lib/money";
 import { BidiText } from "./bidi-text";
 import { getServiceBadge, getServiceBadgeStyle } from "./categories";
-import { BoltIcon, ClockTimerIcon } from "./icons";
+import { ClockTimerIcon } from "./icons";
 import { ProductVisual } from "./product-visual";
 import type { CatalogProduct } from "./queries";
 import { StockBadge } from "./stock-badge";
 
+/** Polaroid-style poster. Tilt and hover motion come from `.poster-grid` in globals.css. */
 export function ProductCard({
   product,
   currency,
@@ -26,86 +27,70 @@ export function ProductCard({
     <li className="group flex">
       <Link
         href={`/products/${product.slug}`}
-        className={`flex w-full flex-col focus:outline-none ${
-          outOfStock ? "opacity-75" : ""
-        }`}
+        className="flex w-full flex-col focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac"
       >
-        {/* Tall 3:4 Portrait Game Poster (Epic Games / PlayStation Store style) */}
-        <div className="relative overflow-hidden rounded-2xl border border-white/[0.08] bg-[#12141e] shadow-[0_12px_32px_-12px_rgba(0,0,0,0.75)] transition-all duration-300 group-hover:-translate-y-1.5 group-hover:border-white/25 group-hover:shadow-[0_24px_48px_-14px_rgba(37,99,235,0.28)]">
-          <ProductVisual
-            name={product.name}
-            serviceType={product.serviceType}
-            imageUrl={product.imageUrl}
-            aspect="poster"
-          />
+        <div className="paper tape flex flex-1 flex-col p-1.5 sm:p-2">
+          <div className="relative">
+            <ProductVisual
+              name={product.name}
+              serviceType={product.serviceType}
+              imageUrl={product.imageUrl}
+              aspect="poster"
+              grayscale={outOfStock}
+            />
 
-          {/* Subtle top & bottom gradient scrims */}
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/70 to-transparent"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/85 via-black/35 to-transparent"
-          />
+            <div
+              aria-hidden="true"
+              className="halftone pointer-events-none absolute inset-0 opacity-25 mix-blend-multiply"
+            />
 
-          {/* Top Floating Badges */}
-          <div className="absolute top-3 start-3 end-3 flex flex-wrap items-center justify-between gap-1.5">
-            <span
-              className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold backdrop-blur-md ${getServiceBadgeStyle(product.serviceType)}`}
-            >
-              {getServiceBadge(product.serviceType)}
-            </span>
-
-            {product.rentalDuration ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-amber-400/35 bg-black/65 px-2.5 py-0.5 text-[11px] font-semibold text-amber-200 backdrop-blur-md">
-                <ClockTimerIcon className="h-3 w-3" />
-                <span>{product.rentalDuration}</span>
+            <div className="absolute top-2 start-2 end-2 flex items-start justify-between gap-1">
+              <span
+                className={`stamp text-xs sm:text-sm ${getServiceBadgeStyle(product.serviceType)}`}
+              >
+                {getServiceBadge(product.serviceType)}
               </span>
-            ) : (
-              <StockBadge stock={product.stock} compact />
-            )}
-          </div>
 
-          {/* Bottom Platform & Availability Strip on Poster */}
-          <div className="absolute inset-x-3 bottom-3 flex items-center justify-between gap-2">
-            <span className="truncate rounded-md border border-white/15 bg-black/60 px-2 py-0.5 text-[11px] font-medium text-slate-200 backdrop-blur-md">
-              <BidiText text={product.platform} />
-            </span>
-
-            {product.rentalDuration && (
-              <StockBadge stock={product.stock} compact />
-            )}
-          </div>
-        </div>
-
-        {/* Clean Epic-Store Metadata Footer below Poster */}
-        <div className="mt-3 flex flex-1 flex-col justify-between gap-2 px-0.5">
-          <div className="space-y-1">
-            <div className="flex items-center gap-1.5 text-[11px] font-medium text-slate-400">
-              {product.gameTitle && (
-                <>
-                  <span className="font-semibold text-blue-300/90">
-                    <BidiText text={product.gameTitle} />
-                  </span>
-                  <span>•</span>
-                </>
+              {product.rentalDuration && (
+                <span className="stamp inline-flex rotate-2 items-center gap-1 bg-ink text-[11px] text-bone sm:text-xs">
+                  <ClockTimerIcon className="h-3 w-3" />
+                  <span>{product.rentalDuration}</span>
+                </span>
               )}
-              <span className="inline-flex items-center gap-1 truncate">
-                <BoltIcon className="h-3 w-3 shrink-0 text-emerald-400" />
-                <span className="truncate">{product.deliveryLabel}</span>
+            </div>
+
+            {outOfStock && (
+              <span className="stamp absolute top-1/2 start-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-12 border-2 border-hot bg-ink/85 px-3 text-xl text-hot sm:text-2xl">
+                نفدت الكمية
+              </span>
+            )}
+
+            <span className="price-tag absolute -bottom-3 end-1 z-10 text-lg sm:text-xl">
+              {displayPrice}
+            </span>
+          </div>
+
+          <div className="mt-5 flex flex-1 flex-col gap-1 px-1 pb-1.5">
+            <div className="flex flex-wrap items-center gap-x-2 text-[11px] font-semibold text-ink/60">
+              {product.gameTitle && (
+                <span dir="ltr" className="font-spray tracking-wide text-brand">
+                  <BidiText text={product.gameTitle} />
+                </span>
+              )}
+              <span className="truncate">
+                <BidiText text={product.platform} />
               </span>
             </div>
 
-            <h3 className="line-clamp-2 text-sm font-bold leading-snug text-white transition-colors group-hover:text-blue-300 sm:text-[15px]">
+            <h3 className="line-clamp-2 text-[13px] font-bold leading-snug text-ink sm:text-[15px]">
               <BidiText text={product.name} />
             </h3>
-          </div>
 
-          <div className="flex items-center justify-between pt-0.5">
-            <span className="text-base font-black tracking-tight text-white sm:text-lg">
-              {displayPrice}
-            </span>
+            {!outOfStock && (
+              <div className="mt-auto pt-1">
+                <StockBadge stock={product.stock} compact />
+              </div>
+            )}
           </div>
         </div>
       </Link>

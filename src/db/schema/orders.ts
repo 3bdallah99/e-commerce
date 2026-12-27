@@ -1,0 +1,82 @@
+import { sql } from "drizzle-orm";
+import {
+  check,
+  integer,
+  numeric,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { products } from "./catalog";
+
+export const orders = pgTable(
+  "orders",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    orderNumber: text("order_number").notNull().unique(),
+    /** Order lifecycle: pending_payment | paid | cancelled */
+    status: text().notNull().default("pending_payment"),
+    customerName: text("customer_name").notNull(),
+    customerEmail: text("customer_email").notNull(),
+    customerPhone: text("customer_phone").notNull().default(""),
+    /** Player ID / Gamertag / Epic ID for V-Bucks top-ups and account rentals. */
+    playerAccountId: text("player_account_id").notNull().default(""),
+    customerNotes: text("customer_notes").notNull().default(""),
+    /** Saved visitor currency, exchange rate, and converted minor-unit totals. */
+    currency: text().notNull(),
+    exchangeRate: numeric("exchange_rate", {
+      precision: 18,
+      scale: 8,
+      mode: "number",
+    }).notNull(),
+    subtotalBaseMinor: integer("subtotal_base_minor").notNull(),
+    subtotalMinor: integer("subtotal_minor").notNull(),
+    totalMinor: integer("total_minor").notNull(),
+    /** SHA-256 digest of the order viewer capability token. */
+    accessTokenHash: text("access_token_hash").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [
+    check("orders_exchange_rate_positive", sql`${t.exchangeRate} > 0`),
+    check(
+      "orders_subtotal_base_not_negative",
+      sql`${t.subtotalBaseMinor} >= 0`,
+    ),
+    check("orders_subtotal_not_negative", sql`${t.subtotalMinor} >= 0`),
+    check("orders_total_not_negative", sql`${t.totalMinor} >= 0`),
+  ],
+);
+
+export const orderItems = pgTable(
+  "order_items",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    orderId: uuid("order_id")
+      .notNull()
+      .references(() => orders.id, { onDelete: "cascade" }),
+    productId: uuid("product_id")
+      .notNull()
+      .references(() => products.id),
+    /** Snapshotted product metadata and prices at order creation time. */
+    productSlug: text("product_slug").notNull(),
+    productName: text("product_name").notNull(),
+    serviceType: text("service_type").notNull(),
+    platform: text().notNull(),
+    deliveryLabel: text("delivery_label").notNull(),
+    rentalDuration: text("rental_duration"),
+    imageUrl: text("image_url"),
+    quantity: integer().notNull(),
+    unitBaseMinor: integer("unit_base_minor").notNull(),
+    unitPriceMinor: integer("unit_price_minor").notNull(),
+    lineTotalMinor: integer("line_total_minor").notNull(),
+  },
+  (t) => [
+    check("order_items_quantity_positive", sql`${t.quantity} > 0`),
+    check("order_items_unit_base_not_negative", sql`${t.unitBaseMinor} >= 0`),
+    check("order_items_unit_price_not_negative", sql`${t.unitPriceMinor} >= 0`),
+    check("order_items_line_total_not_negative", sql`${t.lineTotalMinor} >= 0`),
+  ],
+);

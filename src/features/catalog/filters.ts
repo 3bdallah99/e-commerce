@@ -18,10 +18,15 @@ export const SORT_LABELS: Record<SortKey, string> = {
 
 export const QUICK_GAME_FILTERS = [
   { key: "fortnite", label: "فورتنايت • Fortnite", match: "fortnite" },
+  {
+    key: "mlbb",
+    label: "موبايل ليجندز • Mobile Legends",
+    match: "mobile legends",
+  },
+  { key: "cod", label: "كول أوف ديوتي • Call of Duty", match: "call of duty" },
   { key: "playstation", label: "بلايستيشن • PS5", match: "ps5" },
   { key: "xbox", label: "إكس بوكس • Xbox", match: "xbox" },
   { key: "fc", label: "كرة القدم • EA FC", match: "fc" },
-  { key: "cyberpunk", label: "سايبربانك • Cyberpunk", match: "cyberpunk" },
 ] as const;
 
 export type QuickGameKey = (typeof QUICK_GAME_FILTERS)[number]["key"];

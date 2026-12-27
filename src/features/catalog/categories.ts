@@ -29,10 +29,10 @@ export const SERVICE_CTA_LABELS: Record<ServiceType, string> = {
 };
 
 export const SERVICE_BADGE_STYLES: Record<ServiceType, string> = {
-  topup: "bg-sky-500/20 text-sky-200 ring-1 ring-sky-400/35",
-  game: "bg-indigo-500/20 text-indigo-200 ring-1 ring-indigo-400/35",
-  rental: "bg-amber-500/20 text-amber-200 ring-1 ring-amber-400/40",
-  subscription: "bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/35",
+  topup: "bg-brand text-bone",
+  game: "bg-bone text-ink",
+  rental: "bg-tag text-ink",
+  subscription: "bg-lilac text-ink",
 };
 
 export function isServiceType(value: string): value is ServiceType {

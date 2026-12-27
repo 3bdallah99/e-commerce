@@ -1,0 +1,112 @@
+/*
+ * From Uiverse.io by ilkhoeri - https://uiverse.io/ilkhoeri/swift-panda-38
+ * MIT License, Copyright (c) ilkhoeri (ilkhoeri)
+ */
+
+.uiverse-swift-panda-wrapper {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+/* Mobile-first 3D orbit sized so all 10 cards fit cleanly on 360px+ phones */
+.uiverse-swift-panda-inner {
+  --w: 72px;
+  --h: 108px;
+  --translateZ: 132px;
+  --rotateX: -14deg;
+  --perspective: 820px;
+  position: absolute;
+  width: var(--w);
+  height: var(--h);
+  top: 24%;
+  left: calc(50% - (var(--w) / 2));
+  z-index: 2;
+  transform-style: preserve-3d;
+  transform: perspective(var(--perspective));
+  animation: uiverse-swift-panda-rotating 20s linear infinite;
+}
+
+@media (min-width: 640px) {
+  .uiverse-swift-panda-inner {
+    --w: 100px;
+    --h: 150px;
+    --translateZ: calc((var(--w) + var(--h)) + 0px);
+    --rotateX: -15deg;
+    --perspective: 1000px;
+    top: 25%;
+    left: calc(50% - (var(--w) / 2) - 2.5px);
+  }
+}
+
+.uiverse-swift-panda-inner:hover,
+.uiverse-swift-panda-inner:focus-within {
+  animation-play-state: paused;
+}
+
+@keyframes uiverse-swift-panda-rotating {
+  from {
+    transform: perspective(var(--perspective)) rotateX(var(--rotateX))
+      rotateY(0);
+  }
+  to {
+    transform: perspective(var(--perspective)) rotateX(var(--rotateX))
+      rotateY(1turn);
+  }
+}
+
+.uiverse-swift-panda-card {
+  position: absolute;
+  display: block;
+  border: 2px solid rgba(var(--color-card), 1);
+  border-radius: 12px;
+  overflow: hidden;
+  inset: 0;
+  box-shadow: 0 0 18px rgba(var(--color-card), 0.35);
+  transform: rotateY(calc((360deg / var(--quantity)) * var(--index)))
+    translateZ(var(--translateZ));
+  transition: box-shadow 0.25s ease;
+}
+
+.uiverse-swift-panda-card:hover,
+.uiverse-swift-panda-card:focus-visible {
+  box-shadow: 0 0 28px rgba(var(--color-card), 0.85);
+}
+
+.uiverse-swift-panda-img {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #0000
+    radial-gradient(
+      circle,
+      rgba(var(--color-card), 0.2) 0%,
+      rgba(var(--color-card), 0.6) 80%,
+      rgba(var(--color-card), 0.9) 100%
+    );
+}
+
+.uiverse-swift-panda-poster {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.uiverse-swift-panda-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: radial-gradient(
+    circle,
+    rgba(var(--color-card), 0.08) 0%,
+    rgba(var(--color-card), 0.32) 82%,
+    rgba(var(--color-card), 0.62) 100%
+  );
+}

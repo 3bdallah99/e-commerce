@@ -7,18 +7,22 @@ export function ProductVisual({
   imageUrl,
   aspect = "poster",
   priority = false,
+  grayscale = false,
 }: {
   name: string;
   serviceType: string;
   imageUrl: string | null;
   aspect?: "poster" | "wide";
   priority?: boolean;
+  grayscale?: boolean;
 }) {
   const aspectClass = aspect === "wide" ? "aspect-[16/9]" : "aspect-[3/4]";
 
   return (
     <div
-      className={`relative ${aspectClass} w-full overflow-hidden bg-[#12141e]`}
+      className={`relative ${aspectClass} w-full overflow-hidden bg-ink-3 ${
+        grayscale ? "grayscale" : ""
+      }`}
     >
       {imageUrl ? (
         // biome-ignore lint/performance/noImgElement: Local game cover artwork served directly from public/products
@@ -30,9 +34,9 @@ export function ProductVisual({
           className="h-full w-full object-cover transition-transform duration-500 ease-out group-hover:scale-[1.04]"
         />
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-3 bg-gradient-to-br from-blue-950/60 via-[#12141e] to-indigo-950/60 p-6 text-center">
-          <GamepadIcon className="h-12 w-12 text-blue-400/80" />
-          <span className="text-xs font-semibold text-slate-300">
+        <div className="halftone flex h-full w-full flex-col items-center justify-center gap-3 bg-brand-deep p-6 text-center">
+          <GamepadIcon className="h-12 w-12 text-bone" />
+          <span className="font-display text-sm text-bone">
             {getServiceLabel(serviceType)}
           </span>
         </div>

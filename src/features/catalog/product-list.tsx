@@ -2,6 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { getVisitorPricing } from "@/features/pricing/visitor-pricing";
 import { convertFromBase, formatMoney } from "@/lib/money";
+import { type Carousel3DItem, Carousel3DShowcase } from "./carousel-3d";
 import { CatalogToolbar } from "./catalog-toolbar";
 import { ExchangeRateNotice } from "./exchange-rate-notice";
 import {
@@ -26,32 +27,31 @@ type SearchParamsPromise = Promise<
 const SERVICE_HIGHLIGHTS = [
   {
     icon: BoltIcon,
-    title: "شحن فوري لعملات الألعاب",
-    detail: "V-Bucks وعملات الألعاب التنافسية تُشحن لحسابك خلال دقائق.",
+    title: "شحن فوري",
+    detail: "V-Bucks وجواهر موبايل ليجندز تصل حسابك خلال دقائق.",
     href: "/?service=topup#catalog",
-    color: "text-sky-400 bg-sky-500/10 border-sky-400/20",
+    tone: "bg-brand text-bone",
   },
   {
     icon: GamepadIcon,
-    title: "ألعاب رقمية أصلية",
-    detail: "أحدث ألعاب الحاسوب وبلايستيشن وإكس بوكس بتسليم رقمي مباشر.",
+    title: "ألعاب رقمية",
+    detail: "ألعاب بلايستيشن وإكس بوكس بتسليم رقمي مباشر.",
     href: "/?service=game#catalog",
-    color: "text-indigo-400 bg-indigo-500/10 border-indigo-400/20",
+    tone: "bg-bone text-ink",
   },
   {
     icon: ClockTimerIcon,
-    title: "تأجير حسابات نادرة ومكتبات",
-    detail:
-      "استأجر حسابات سكنات نادرة أو مكتبات ألعاب كاملة بمرونة يومية وشهرية.",
+    title: "تأجير حسابات",
+    detail: "حسابات نادرة ومكتبات ألعاب بإيجار يومي وشهري.",
     href: "/?service=rental#catalog",
-    color: "text-amber-400 bg-amber-500/10 border-amber-400/20",
+    tone: "bg-tag text-ink",
   },
   {
     icon: ShieldCheckIcon,
-    title: "اشتراكات وبطاقات رسمية",
-    detail: "اشتراكات Game Pass و PlayStation Plus مضمونة التفعيل الفوري.",
+    title: "اشتراكات وبطاقات",
+    detail: "Game Pass و PlayStation Plus بتفعيل رسمي فوري.",
     href: "/?service=subscription#catalog",
-    color: "text-emerald-400 bg-emerald-500/10 border-emerald-400/20",
+    tone: "bg-lilac text-ink",
   },
 ];
 
@@ -71,9 +71,9 @@ export async function ProductList({
   if (allProducts.length === 0) {
     return (
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="rounded-3xl border border-white/10 bg-[#12141e] p-12 text-center">
-          <p className="text-lg font-bold text-white">لا توجد منتجات بعد.</p>
-          <p className="mt-2 text-sm text-slate-400">
+        <div className="panel p-12 text-center">
+          <p className="font-display text-2xl text-bone">لا توجد منتجات بعد.</p>
+          <p className="mt-2 text-sm text-bone/60">
             ستتوفر باقات الشحن والألعاب الرقمية قريباً.
           </p>
         </div>
@@ -102,62 +102,70 @@ export async function ProductList({
     displayPrice: formatMoney(convertFromBase(item.priceMinor, rate), currency),
   }));
 
+  const carouselItems: Carousel3DItem[] = allProducts
+    .slice(0, 10)
+    .map((item) => ({
+      id: item.id,
+      slug: item.slug,
+      name: item.name,
+      imageUrl: item.imageUrl,
+      displayPrice: formatMoney(
+        convertFromBase(item.priceMinor, rate),
+        currency,
+      ),
+    }));
+
   const filters = parseCatalogFilters(rawParams);
   const serviceCounts = countProductsByService(allProducts);
   const visibleProducts = filterAndSortProducts(allProducts, filters);
 
   return (
     <div>
-      {/* Cinematic Epic-Games-style Hero Spotlight */}
       <HeroSpotlight items={spotlightItems} />
 
-      {/* 4 Quick Service Pillars */}
+      {/* Four things we do, as labeled stickers */}
       <section
         aria-label="خدمات المتجر"
-        className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8"
+        className="mx-auto max-w-7xl px-3.5 py-6 sm:px-6 sm:py-8 lg:px-8"
       >
-        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {SERVICE_HIGHLIGHTS.map((item) => (
             <Link
               key={item.title}
               href={item.href}
-              className="group flex items-start gap-3.5 rounded-2xl border border-white/[0.07] bg-[#12141e]/75 p-4 transition-all hover:border-white/20 hover:bg-[#161926]"
+              className="panel group flex flex-col items-start gap-3 p-3.5 transition-transform duration-150 hover:-translate-y-1 hover:border-lilac sm:p-4"
             >
-              <div className={`rounded-xl border p-2.5 ${item.color}`}>
-                <item.icon className="h-5 w-5" />
-              </div>
-              <div className="space-y-1">
-                <h2 className="text-sm font-bold text-white transition-colors group-hover:text-blue-300">
-                  {item.title}
-                </h2>
-                <p className="text-xs leading-relaxed text-slate-400">
-                  {item.detail}
-                </p>
-              </div>
+              <span
+                className={`stamp inline-flex items-center gap-1.5 px-2.5 py-1 text-base ${item.tone}`}
+              >
+                <item.icon className="h-4 w-4" />
+                <span>{item.title}</span>
+              </span>
+              <p className="text-xs leading-relaxed text-bone/65 sm:text-sm">
+                {item.detail}
+              </p>
             </Link>
           ))}
         </div>
       </section>
 
-      {/* Main Storefront Catalog Section */}
+      <Carousel3DShowcase items={carouselItems} />
+
       <section
         id="catalog"
         aria-labelledby="catalog-heading"
-        className="mx-auto w-full max-w-7xl scroll-mt-20 px-4 py-8 sm:px-6 lg:px-8"
+        className="mx-auto w-full max-w-7xl scroll-mt-28 px-3.5 py-8 sm:px-6 sm:py-10 lg:px-8"
       >
-        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2
-              id="catalog-heading"
-              className="text-2xl font-black tracking-tight text-white sm:text-3xl"
-            >
-              استكشف الألعاب والباقات
-            </h2>
-            <p className="mt-1 text-sm text-slate-400">
-              اختر بين شحن العملات الفوري، شراء الألعاب الكاملة، أو استئجار
-              الحسابات الجاهزة
-            </p>
-          </div>
+        <div className="mb-6">
+          <h2
+            id="catalog-heading"
+            className="font-display text-4xl text-bone sm:text-5xl"
+          >
+            <span className="marker">الحيطان كلها لك</span>
+          </h2>
+          <p className="mt-3 max-w-xl text-sm text-bone/65">
+            شحن العملات، الألعاب الكاملة، وتأجير الحسابات. اختر وعلّق في سلتك.
+          </p>
         </div>
 
         <CatalogToolbar
@@ -168,23 +176,23 @@ export async function ProductList({
         />
 
         {visibleProducts.length === 0 ? (
-          <div className="rounded-3xl border border-white/10 bg-[#12141e] p-12 text-center">
-            <p className="text-lg font-extrabold text-white">
-              لا توجد عروض مطابقة لبحثك الحالي
+          <div className="panel p-12 text-center">
+            <p className="font-display text-2xl text-bone">
+              ما لقينا شيء بهذا البحث
             </p>
-            <p className="mt-2 text-sm text-slate-400">
-              جرّب البحث باسم لعبة أخرى أو مسح الفلاتر لعرض كافة الباقات.
+            <p className="mt-2 text-sm text-bone/60">
+              جرّب اسم لعبة ثانٍ أو امسح الفلاتر لعرض كل الباقات.
             </p>
             <Link
               href="/#catalog"
               scroll={false}
-              className="mt-6 inline-block rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-bold text-white transition-colors hover:bg-blue-500"
+              className="btn-primary mt-6 px-6 py-2.5 text-lg"
             >
-              عرض جميع العروض
+              عرض كل العروض
             </Link>
           </div>
         ) : (
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4">
+          <ul className="poster-grid grid grid-cols-2 gap-x-4 gap-y-9 sm:grid-cols-3 sm:gap-x-6 lg:grid-cols-4">
             {visibleProducts.map((product) => (
               <ProductCard
                 key={product.id}

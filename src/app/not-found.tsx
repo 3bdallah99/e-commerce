@@ -3,20 +3,22 @@ import Link from "next/link";
 export default function NotFound() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 items-center justify-center px-4 py-20">
-      <div className="w-full rounded-3xl border border-white/10 bg-[#12141e] p-8 text-center shadow-2xl sm:p-12">
-        <p className="font-mono text-sm font-bold text-blue-400">404</p>
-        <h1 className="mt-2 text-2xl font-black text-white sm:text-3xl">
-          العرض أو الصفحة المطلوبة غير متوفرة
+      <div className="panel panel-raised tape-lilac w-full p-8 text-center sm:p-12">
+        <span
+          dir="ltr"
+          className="stamp bg-tag px-3 font-spray text-xl tracking-wider text-ink"
+        >
+          404
+        </span>
+        <h1 className="mt-4 font-display text-2xl text-bone sm:text-4xl">
+          <span className="marker">العرض أو الصفحة المطلوبة غير متوفرة</span>
         </h1>
-        <p className="mt-3 text-sm text-slate-400">
+        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-bone/70">
           ربما انتهى هذا العرض أو تغيّر رابط الصفحة. استكشف أحدث باقات الشحن
           والألعاب والحسابات في المتجر.
         </p>
         <div className="mt-7">
-          <Link
-            href="/"
-            className="inline-block rounded-xl bg-blue-600 px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-blue-500"
-          >
+          <Link href="/" className="btn-primary min-h-12 px-7 py-3 text-lg">
             استكشف المتجر
           </Link>
         </div>
