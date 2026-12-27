@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" fill="none">
+  <title>شحن 1000 جوهرة Mobile Legends</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="600" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0a0626"/>
+      <stop offset="55%" stop-color="#150a3d"/>
+      <stop offset="100%" stop-color="#050414"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="46%" r="52%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55"/>
+      <stop offset="45%" stop-color="#7c3aed" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#050414" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+    <symbol id="gem" viewBox="0 0 200 170">
+      <polygon points="40,0 80,0 60,60 0,60" fill="#bae6fd"/>
+      <polygon points="80,0 120,0 140,60 60,60" fill="#f0f9ff"/>
+      <polygon points="120,0 160,0 200,60 140,60" fill="#7dd3fc"/>
+      <polygon points="0,60 60,60 100,170" fill="#38bdf8"/>
+      <polygon points="60,60 140,60 100,170" fill="#0ea5e9"/>
+      <polygon points="140,60 200,60 100,170" fill="#2563eb"/>
+      <path d="M40 0H160L200 60L100 170L0 60Z" stroke="#ffffff" stroke-opacity="0.55" stroke-width="2" stroke-linejoin="round"/>
+    </symbol>
+    <symbol id="spark" viewBox="-10 -10 20 20">
+      <path d="M0 -10 L2 -2 L10 0 L2 2 L0 10 L-2 2 L-10 0 L-2 -2 Z" fill="#ffffff"/>
+    </symbol>
+  </defs>
+  <rect width="600" height="800" fill="url(#bg)"/>
+  <rect width="600" height="800" fill="url(#glow)"/>
+  <!-- light rays -->
+  <g stroke="#7dd3fc" stroke-opacity="0.16" stroke-width="3">
+    <path d="M300 330 L40 0M300 330 L180 0M300 330 L420 0M300 330 L560 0M300 330 L0 240M300 330 L600 240"/>
+  </g>
+  <!-- gem pile glow -->
+  <ellipse cx="300" cy="560" rx="230" ry="60" fill="#38bdf8" opacity="0.55" filter="url(#soft)"/>
+  <!-- back row -->
+  <use href="#gem" x="60" y="330" width="130" height="110" opacity="0.9"/>
+  <use href="#gem" x="410" y="330" width="130" height="110" opacity="0.9"/>
+  <!-- middle row -->
+  <use href="#gem" x="110" y="400" width="170" height="145"/>
+  <use href="#gem" x="320" y="400" width="170" height="145"/>
+  <!-- hero gem -->
+  <use href="#gem" x="170" y="190" width="260" height="221"/>
+  <!-- front row -->
+  <use href="#gem" x="40" y="500" width="150" height="128"/>
+  <use href="#gem" x="410" y="500" width="150" height="128"/>
+  <use href="#gem" x="215" y="520" width="170" height="145"/>
+  <!-- sparkles -->
+  <use href="#spark" x="120" y="150" width="34" height="34"/>
+  <use href="#spark" x="440" y="120" width="46" height="46"/>
+  <use href="#spark" x="320" y="90" width="26" height="26"/>
+  <use href="#spark" x="505" y="300" width="28" height="28"/>
+  <use href="#spark" x="55" y="330" width="22" height="22"/>
+  <path d="M36 52V32H56M564 52V32H544M36 748V768H56M564 748V768H544" stroke="#00f0ff" stroke-opacity="0.6" stroke-width="2.5"/>
+</svg>

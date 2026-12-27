@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" fill="none">
+  <title>شحن شدات PUBG Mobile UC</title>
+  <defs>
+    <linearGradient id="heroBg" x1="0" y1="0" x2="1600" y2="900" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0c0914"/>
+      <stop offset="48%" stop-color="#1e1138"/>
+      <stop offset="100%" stop-color="#120b1e"/>
+    </linearGradient>
+    <radialGradient id="heroBurst" cx="62%" cy="52%" r="48%">
+      <stop offset="0%" stop-color="#f59e0b" stop-opacity="0.55"/>
+      <stop offset="46%" stop-color="#6d2fe0" stop-opacity="0.38"/>
+      <stop offset="100%" stop-color="#0c0914" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="redSmoke" cx="28%" cy="62%" r="36%">
+      <stop offset="0%" stop-color="#ef4444" stop-opacity="0.36"/>
+      <stop offset="100%" stop-color="#0c0914" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="heroGold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="50%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <symbol id="heroHex" viewBox="0 0 180 170">
+      <polygon points="45,22 135,22 172,90 135,158 45,158 8,90" fill="#78350f"/>
+      <polygon points="45,6 135,6 172,74 135,142 45,142 8,74" fill="url(#heroGold)" stroke="#fef9c3" stroke-width="4.5" stroke-linejoin="round"/>
+      <polygon points="58,26 122,26 148,74 122,122 58,122 32,74" fill="#78350f" fill-opacity="0.32" stroke="#fef08a" stroke-width="2.5"/>
+      <polygon points="75,46 105,46 120,74 105,102 75,102 60,74" fill="#fef9c3"/>
+    </symbol>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#heroBg)"/>
+  <rect width="1600" height="900" fill="url(#redSmoke)"/>
+  <rect width="1600" height="900" fill="url(#heroBurst)"/>
+
+  <!-- Tactical grid & horizon -->
+  <g stroke="#b69cff" stroke-opacity="0.12" stroke-width="2">
+    <path d="M0 680H1600M0 755H1600M0 835H1600"/>
+    <path d="M800 540L100 900M800 540L450 900M800 540L800 900M800 540L1150 900M800 540L1500 900"/>
+  </g>
+
+  <!-- Rays -->
+  <g stroke="#ffd23f" stroke-opacity="0.18" stroke-width="4">
+    <path d="M980 480L560 0M980 480L820 0M980 480L1140 0M980 480L1440 0M980 480L1600 260"/>
+  </g>
+
+  <!-- Airdrop crate on center-right -->
+  <g transform="translate(760, 470)">
+    <polygon points="30,48 430,48 460,86 460,280 0,280 0,86" fill="#7f1d1d" stroke="#f4eee1" stroke-opacity="0.4" stroke-width="4"/>
+    <polygon points="18,22 442,22 468,86 -8,86" fill="#1d4ed8" stroke="#93c5fd" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="96" y="22" width="34" height="258" fill="#1c1917" stroke="#fbbf24" stroke-width="2.5"/>
+    <rect x="330" y="22" width="34" height="258" fill="#1c1917" stroke="#fbbf24" stroke-width="2.5"/>
+    <rect x="0" y="156" width="460" height="28" fill="#1c1917" fill-opacity="0.85"/>
+    <rect x="192" y="146" width="76" height="48" rx="8" fill="#ffd23f" stroke="#0c0914" stroke-width="4"/>
+  </g>
+
+  <!-- Bursting UC tokens -->
+  <use href="#heroHex" x="680" y="340" width="175" height="165" transform="rotate(-16 767 422)"/>
+  <use href="#heroHex" x="1120" y="335" width="175" height="165" transform="rotate(16 1207 417)"/>
+  <use href="#heroHex" x="780" y="250" width="200" height="188" transform="rotate(-8 880 344)"/>
+  <use href="#heroHex" x="1005" y="250" width="200" height="188" transform="rotate(9 1105 344)"/>
+  <use href="#heroHex" x="865" y="135" width="250" height="236"/>
+  <use href="#heroHex" x="480" y="260" width="130" height="122" transform="rotate(-24 545 321)"/>
+  <use href="#heroHex" x="1310" y="220" width="125" height="118" transform="rotate(22 1372 279)"/>
+  <use href="#heroHex" x="310" y="450" width="145" height="136" transform="rotate(-12 382 518)"/>
+</svg>

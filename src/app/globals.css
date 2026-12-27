@@ -1,24 +1,415 @@
 @import "tailwindcss";
 
+/*
+ * PlayVault (بلاي فولت) brand tokens.
+ * Direction: gamer-street. Wheatpaste posters, tape, stamps and hard shadows
+ * on a warm near-black wall. One owned color: royal purple.
+ * Full guide: docs/brand.md
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink: #0c0914;
+  --ink-2: #150f24;
+  --ink-3: #201736;
+  --brand: #6d2fe0;
+  --brand-deep: #3d1b94;
+  --lilac: #b69cff;
+  --bone: #f4eee1;
+  --tag: #ffd23f;
+  --ok: #6ee7a8;
+  --hot: #ff5a6e;
+  --background: var(--ink);
+  --foreground: var(--bone);
 }
 
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-cairo), sans-serif;
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-lilac: var(--lilac);
+  --color-bone: var(--bone);
+  --color-tag: var(--tag);
+  --color-ok: var(--ok);
+  --color-hot: var(--hot);
+  --font-sans: var(--font-readex-src), sans-serif;
+  --font-display: var(--font-lalezar-src), var(--font-readex-src), sans-serif;
+  --font-spray: var(--font-spray-src), Impact, sans-serif;
+  --font-mono: var(--font-readex-src), sans-serif;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  scroll-behavior: smooth;
+  color-scheme: dark;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
+  position: relative;
+  background-color: var(--ink);
+  color: var(--bone);
+  font-family: var(--font-readex-src), sans-serif;
+  background-image:
+    radial-gradient(
+      ellipse 70% 38% at 85% -8%,
+      rgba(109, 47, 224, 0.38),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 55% 30% at 5% 18%,
+      rgba(61, 27, 148, 0.4),
+      transparent 70%
+    );
+  background-attachment: fixed;
+}
+
+/* Hand-made paper grain over the whole wall */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+  opacity: 0.07;
+  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+::selection {
+  background: var(--tag);
+  color: var(--ink);
+}
+
+@layer components {
+  /* Buttons: stickers with a hard offset shadow that presses flat on click */
+  .btn-primary,
+  .btn-brand,
+  .btn-ghost {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    border-radius: 0.6rem;
+    font-family: var(--font-lalezar-src), var(--font-readex-src), sans-serif;
+    letter-spacing: 0.01em;
+    cursor: pointer;
+    transition:
+      transform 0.12s ease,
+      box-shadow 0.12s ease,
+      background-color 0.12s ease,
+      color 0.12s ease,
+      border-color 0.12s ease;
+  }
+
+  .btn-primary {
+    background: var(--bone);
+    color: var(--ink);
+    box-shadow: 4px 4px 0 0 var(--brand);
+  }
+
+  .btn-brand {
+    background: var(--brand);
+    color: var(--bone);
+    box-shadow: 4px 4px 0 0 var(--bone);
+  }
+
+  .btn-primary:hover,
+  .btn-brand:hover {
+    transform: translate(-1px, -1px);
+  }
+
+  .btn-primary:hover {
+    box-shadow: 5px 5px 0 0 var(--brand);
+  }
+
+  .btn-brand:hover {
+    box-shadow: 5px 5px 0 0 var(--bone);
+  }
+
+  .btn-primary:active,
+  .btn-brand:active {
+    transform: translate(3px, 3px);
+    box-shadow: 1px 1px 0 0 currentColor;
+  }
+
+  .btn-primary:disabled,
+  .btn-brand:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+    transform: none;
+  }
+
+  .btn-ghost {
+    border: 2px solid rgba(244, 238, 225, 0.3);
+    background: transparent;
+    color: var(--bone);
+  }
+
+  .btn-ghost:hover {
+    border-color: var(--lilac);
+    color: var(--lilac);
+  }
+
+  /* Chips: masking-tape labels. The active one is stuck on slightly crooked. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    border: 2px solid rgba(244, 238, 225, 0.22);
+    border-radius: 0.5rem;
+    background: transparent;
+    color: var(--bone);
+    font-weight: 600;
+    transition:
+      border-color 0.12s ease,
+      color 0.12s ease,
+      transform 0.12s ease;
+  }
+
+  .chip:hover {
+    border-color: var(--lilac);
+    color: var(--lilac);
+  }
+
+  .chip[data-active="true"] {
+    background: var(--bone);
+    border-color: var(--bone);
+    color: var(--ink);
+    transform: rotate(-1.5deg);
+    box-shadow: 3px 3px 0 0 var(--brand);
+  }
+
+  .field {
+    background: var(--ink-2);
+    border: 2px solid rgba(244, 238, 225, 0.2);
+    border-radius: 0.6rem;
+    color: var(--bone);
+  }
+
+  .field::placeholder {
+    color: rgba(244, 238, 225, 0.4);
+  }
+
+  .field:focus {
+    outline: none;
+    border-color: var(--lilac);
+    box-shadow: 3px 3px 0 0 var(--brand);
+  }
+
+  .panel {
+    position: relative;
+    background: var(--ink-2);
+    border: 2px solid rgba(244, 238, 225, 0.14);
+    border-radius: 1rem;
+  }
+
+  .panel-raised {
+    box-shadow: 6px 6px 0 0 var(--brand-deep);
+  }
+
+  /* Wheatpaste poster: bone paper with a purple hard shadow */
+  .paper {
+    position: relative;
+    background: var(--bone);
+    color: var(--ink);
+    padding: 0.4rem;
+    border-radius: 0.35rem;
+    box-shadow: 6px 6px 0 0 var(--brand);
+    transition:
+      transform 0.2s ease,
+      box-shadow 0.2s ease;
+  }
+
+  .tape::before,
+  .tape-lilac::before {
+    content: "";
+    position: absolute;
+    top: -11px;
+    inset-inline-start: 50%;
+    width: 72px;
+    height: 22px;
+    margin-inline-start: -36px;
+    z-index: 3;
+    transform: rotate(-3deg);
+    clip-path: polygon(
+      3% 0,
+      97% 0,
+      100% 15%,
+      96% 30%,
+      100% 45%,
+      96% 60%,
+      100% 75%,
+      96% 100%,
+      3% 100%,
+      0 85%,
+      4% 70%,
+      0 55%,
+      4% 40%,
+      0 25%
+    );
+  }
+
+  .tape::before {
+    background: rgba(255, 210, 63, 0.85);
+  }
+
+  .tape-lilac::before {
+    background: rgba(182, 156, 255, 0.88);
+  }
+
+  /* Tilted poster grid, straightens on hover */
+  .poster-grid > li:nth-child(odd) .paper {
+    transform: rotate(-0.9deg);
+  }
+
+  .poster-grid > li:nth-child(even) .paper {
+    transform: rotate(0.8deg);
+  }
+
+  .poster-grid > li:hover .paper {
+    transform: rotate(0deg) translateY(-5px);
+    box-shadow: 9px 9px 0 0 var(--brand);
+  }
+
+  /* Hand-stamped label */
+  .stamp {
+    display: inline-block;
+    font-family: var(--font-lalezar-src), var(--font-readex-src), sans-serif;
+    border-radius: 0.3rem;
+    padding: 0 0.5rem;
+    line-height: 1.5;
+    transform: rotate(-3deg);
+  }
+
+  /* Price sticker with a pointed end */
+  .price-tag {
+    display: inline-flex;
+    align-items: center;
+    background: var(--tag);
+    color: var(--ink);
+    font-family: var(--font-lalezar-src), var(--font-readex-src), sans-serif;
+    padding: 0.1rem 0.8rem 0.1rem 0.7rem;
+    transform: rotate(-3deg);
+    clip-path: polygon(11px 0, 100% 0, 100% 100%, 11px 100%, 0 50%);
+    box-shadow: 0 0 0 0 transparent;
+  }
+
+  /* Highlighter marker under a word */
+  .marker {
+    background-image: linear-gradient(
+      transparent 58%,
+      rgba(109, 47, 224, 0.9) 58%,
+      rgba(109, 47, 224, 0.9) 94%,
+      transparent 94%
+    );
+    padding-inline: 0.15em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+
+  .halftone {
+    background-image: radial-gradient(
+      rgba(244, 238, 225, 0.2) 1.3px,
+      transparent 1.5px
+    );
+    background-size: 9px 9px;
+  }
+
+  .stitch-b {
+    border-block-end: 3px dashed rgba(244, 238, 225, 0.18);
+  }
+
+  .stitch-t {
+    border-block-start: 3px dashed rgba(244, 238, 225, 0.18);
+  }
+
+  .torn-bottom {
+    clip-path: polygon(
+      0 0,
+      100% 0,
+      100% 94%,
+      96% 100%,
+      92% 95%,
+      87% 100%,
+      82% 94%,
+      77% 100%,
+      71% 95%,
+      66% 100%,
+      60% 94%,
+      55% 100%,
+      49% 95%,
+      44% 100%,
+      38% 94%,
+      33% 100%,
+      27% 95%,
+      22% 100%,
+      16% 94%,
+      11% 100%,
+      5% 95%,
+      0 100%
+    );
+  }
+
+  .torn-top {
+    clip-path: polygon(
+      0 6%,
+      4% 0,
+      9% 5%,
+      14% 0,
+      20% 6%,
+      25% 0,
+      31% 5%,
+      36% 0,
+      42% 6%,
+      48% 0,
+      53% 5%,
+      59% 0,
+      65% 6%,
+      70% 0,
+      76% 5%,
+      81% 0,
+      87% 6%,
+      92% 0,
+      97% 5%,
+      100% 0,
+      100% 100%,
+      0 100%
+    );
+  }
+
+  .marquee {
+    overflow: hidden;
+  }
+
+  .marquee-track {
+    display: flex;
+    width: max-content;
+    animation: marquee 38s linear infinite;
+  }
+}
+
+@keyframes marquee {
+  to {
+    transform: translateX(50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
+
+/* Horizontal touch rail without visible scrollbars */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }

@@ -18,7 +18,7 @@ npm run setup
 npm run dev
 ```
 
-Open http://localhost:3000. You should see three sample products.
+Open http://localhost:3000. You should see the sample products. To open `/admin`, sign in with the `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` that setup wrote to your `.env`.
 
 ## Everyday work
 

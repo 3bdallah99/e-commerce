@@ -15,6 +15,41 @@
       "when": 1798157400025,
       "tag": "0001_exchange_rates",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1798310975971,
+      "tag": "0002_digital_store_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1798326566625,
+      "tag": "0003_orders_and_order_items",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798373551877,
+      "tag": "0004_accounts_and_admin_fulfillment",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798385183966,
+      "tag": "0005_rate_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798385240654,
+      "tag": "0006_product_fields_and_order_answers",
+      "breakpoints": true
     }
   ]
 }
