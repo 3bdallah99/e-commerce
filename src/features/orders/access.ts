@@ -77,6 +77,48 @@ export function parseOrderTokensCookie(
   }
 }
 
+const ORDER_NUMBER_PATTERN = /^PV-\d{8}-[0-9A-F]{6}$/;
+const SIMPLE_EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export type ValidatedOrderLookup =
+  | { ok: true; orderNumber: string; customerEmail: string }
+  | { ok: false; error: string };
+
+export function validateOrderLookupInput(
+  rawOrderNumber: unknown,
+  rawEmail: unknown,
+): ValidatedOrderLookup {
+  const orderNumber = String(rawOrderNumber ?? "")
+    .trim()
+    .toUpperCase();
+  const customerEmail = String(rawEmail ?? "")
+    .trim()
+    .toLowerCase();
+
+  if (!orderNumber || !customerEmail) {
+    return {
+      ok: false,
+      error:
+        "يرجى إدخال رقم الطلب المرجعي والبريد الإلكتروني المستخدم عند الشراء.",
+    };
+  }
+
+  if (
+    orderNumber.length > 32 ||
+    !ORDER_NUMBER_PATTERN.test(orderNumber) ||
+    customerEmail.length > 254 ||
+    !SIMPLE_EMAIL_PATTERN.test(customerEmail)
+  ) {
+    return {
+      ok: false,
+      error:
+        "تأكد من صيغة رقم الطلب (مثال: PV-20261227-A1B2C3) وصحة البريد الإلكتروني.",
+    };
+  }
+
+  return { ok: true, orderNumber, customerEmail };
+}
+
 export function addOrderTokenToMap(
   existing: Readonly<Record<string, string>>,
   orderId: string,

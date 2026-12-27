@@ -84,6 +84,15 @@ export function MobileMenuDrawer({
                 {SERVICE_LABELS[service]}
               </Link>
             ))}
+
+            <Link
+              href="/orders"
+              onClick={() => setOpen(false)}
+              className="chip min-h-12 justify-between border-tag/45 px-4 py-2.5 text-base text-tag"
+            >
+              <span>متابعة الطلبات الرقمية</span>
+              <span className="text-xs">تتبّع</span>
+            </Link>
           </nav>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-bone/15 pt-3 text-xs">

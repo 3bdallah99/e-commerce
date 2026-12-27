@@ -16,39 +16,7 @@ import { formatMoney } from "@/lib/money";
 import { UiverseLoader } from "@/lib/uiverse-loader";
 import { OrderVerifyForm } from "./order-verify-form";
 import { getOrderForViewer } from "./queries";
-
-const STATUS_CONFIG: Record<
-  string,
-  { badge: string; title: string; detail: string; stampStyle: string }
-> = {
-  pending_payment: {
-    badge: "بانتظار تأكيد الدفع",
-    title: "تم تسجيل طلبك وحجز الباقات بنجاح",
-    detail:
-      "حُفظت العملة والأسعار وحُجز المخزون لطلبك. يتم التسليم الرقمي تلقائياً فور تأكيد عملية السداد عبر بوابة الدفع الإلكتروني.",
-    stampStyle: "bg-tag text-ink",
-  },
-  paid: {
-    badge: "مؤكد ومدفوع",
-    title: "تم تأكيد الدفع — طلبك جاهز للتسليم الفوري",
-    detail:
-      "تم التحقق من عملية الدفع بنجاح، وتُرسل الأكواد وتفاصيل التفعيل إلى بريدك الإلكتروني.",
-    stampStyle: "bg-ok text-ink",
-  },
-  cancelled: {
-    badge: "ملغي",
-    title: "تم إلغاء هذا الطلب",
-    detail: "لم تكتمل عملية الدفع لهذا الطلب أو تم إلغاؤه.",
-    stampStyle: "bg-hot text-bone",
-  },
-};
-
-function formatArabicDate(date: Date) {
-  return new Intl.DateTimeFormat("ar-u-nu-latn", {
-    dateStyle: "medium",
-    timeStyle: "short",
-  }).format(date);
-}
+import { formatOrderArabicDate, getOrderStatusInfo } from "./status";
 
 export function OrderSkeleton() {
   return <UiverseLoader label="جارٍ تحميل تفاصيل الطلب…" />;
@@ -69,8 +37,7 @@ export async function OrderView({
   }
 
   const { order } = result;
-  const statusInfo =
-    STATUS_CONFIG[order.status] ?? STATUS_CONFIG.pending_payment;
+  const statusInfo = getOrderStatusInfo(order.status);
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-3.5 py-6 sm:space-y-8 sm:px-6 sm:py-10 lg:px-8">
@@ -107,7 +74,7 @@ export async function OrderView({
               تاريخ إنشاء الطلب
             </span>
             <span className="text-xs font-bold text-bone">
-              {formatArabicDate(order.createdAt)}
+              {formatOrderArabicDate(order.createdAt)}
             </span>
           </div>
         </div>

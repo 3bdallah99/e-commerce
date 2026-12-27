@@ -128,6 +128,12 @@ export function StoreHeader() {
                     {SERVICE_LABELS[service]}
                   </Link>
                 ))}
+                <Link
+                  href="/orders"
+                  className="rounded-md px-3 py-1.5 font-display text-lg text-tag transition-colors hover:text-lilac"
+                >
+                  متابعة طلب
+                </Link>
               </nav>
             </div>
 

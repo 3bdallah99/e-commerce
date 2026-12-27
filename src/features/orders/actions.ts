@@ -3,6 +3,7 @@
 import { eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { isValidUuid } from "@/features/cart/cart-cookie";
@@ -11,13 +12,42 @@ import {
   deriveVerifiedOrderProof,
   ORDER_TOKENS_COOKIE,
   parseOrderTokensCookie,
+  validateOrderLookupInput,
 } from "./access";
 
 export type VerifyOrderState = {
   error?: string;
 };
 
+export type LookupOrderState = {
+  error?: string;
+  values?: {
+    orderNumber?: string;
+    customerEmail?: string;
+  };
+};
+
 const THIRTY_DAYS_SECONDS = 30 * 24 * 60 * 60;
+
+async function persistVerifiedOrderCookie(
+  orderId: string,
+  accessTokenHash: string,
+) {
+  const proof = deriveVerifiedOrderProof(orderId, accessTokenHash);
+  const cookieStore = await cookies();
+  const existing = parseOrderTokensCookie(
+    cookieStore.get(ORDER_TOKENS_COOKIE)?.value,
+  );
+  const updated = addOrderTokenToMap(existing, orderId, proof);
+
+  cookieStore.set(ORDER_TOKENS_COOKIE, JSON.stringify(updated), {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: process.env.NODE_ENV === "production",
+    path: "/",
+    maxAge: THIRTY_DAYS_SECONDS,
+  });
+}
 
 export async function verifyOrderOwnershipAction(
   _prevState: VerifyOrderState,
@@ -26,16 +56,16 @@ export async function verifyOrderOwnershipAction(
   const orderId = String(formData.get("orderId") ?? "")
     .trim()
     .toLowerCase();
-  const submittedEmail = String(formData.get("customerEmail") ?? "")
-    .trim()
-    .toLowerCase();
-  const submittedOrderNumber = String(formData.get("orderNumber") ?? "")
-    .trim()
-    .toUpperCase();
+  const validated = validateOrderLookupInput(
+    formData.get("orderNumber"),
+    formData.get("customerEmail"),
+  );
 
-  if (!isValidUuid(orderId) || !submittedEmail || !submittedOrderNumber) {
+  if (!isValidUuid(orderId) || !validated.ok) {
     return {
-      error: "يرجى إدخال رقم الطلب والبريد الإلكتروني المستخدم عند الشراء.",
+      error: validated.ok
+        ? "يرجى إدخال رقم الطلب والبريد الإلكتروني المستخدم عند الشراء."
+        : validated.error,
     };
   }
 
@@ -52,8 +82,8 @@ export async function verifyOrderOwnershipAction(
 
   if (
     !orderRow ||
-    orderRow.customerEmail.toLowerCase() !== submittedEmail ||
-    orderRow.orderNumber.toUpperCase() !== submittedOrderNumber
+    orderRow.customerEmail.toLowerCase() !== validated.customerEmail ||
+    orderRow.orderNumber.toUpperCase() !== validated.orderNumber
   ) {
     return {
       error:
@@ -61,21 +91,54 @@ export async function verifyOrderOwnershipAction(
     };
   }
 
-  const proof = deriveVerifiedOrderProof(orderRow.id, orderRow.accessTokenHash);
-  const cookieStore = await cookies();
-  const existing = parseOrderTokensCookie(
-    cookieStore.get(ORDER_TOKENS_COOKIE)?.value,
-  );
-  const updated = addOrderTokenToMap(existing, orderRow.id, proof);
-
-  cookieStore.set(ORDER_TOKENS_COOKIE, JSON.stringify(updated), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: THIRTY_DAYS_SECONDS,
-  });
-
+  await persistVerifiedOrderCookie(orderRow.id, orderRow.accessTokenHash);
   revalidatePath(`/orders/${orderRow.id}`);
   return {};
+}
+
+export async function lookupOrderByNumberAction(
+  _prevState: LookupOrderState,
+  formData: FormData,
+): Promise<LookupOrderState> {
+  const rawOrderNumber = String(formData.get("orderNumber") ?? "").trim();
+  const rawEmail = String(formData.get("customerEmail") ?? "").trim();
+
+  const validated = validateOrderLookupInput(rawOrderNumber, rawEmail);
+  if (!validated.ok) {
+    return {
+      error: validated.error,
+      values: {
+        orderNumber: rawOrderNumber,
+        customerEmail: rawEmail,
+      },
+    };
+  }
+
+  const [orderRow] = await db
+    .select({
+      id: orders.id,
+      orderNumber: orders.orderNumber,
+      customerEmail: orders.customerEmail,
+      accessTokenHash: orders.accessTokenHash,
+    })
+    .from(orders)
+    .where(eq(orders.orderNumber, validated.orderNumber))
+    .limit(1);
+
+  if (
+    !orderRow ||
+    orderRow.customerEmail.toLowerCase() !== validated.customerEmail
+  ) {
+    return {
+      error:
+        "لم نعثر على طلب يطابق رقم الطلب والبريد الإلكتروني المدخلين. تحقق من البيانات وحاول مجدداً.",
+      values: {
+        orderNumber: validated.orderNumber,
+        customerEmail: validated.customerEmail,
+      },
+    };
+  }
+
+  await persistVerifiedOrderCookie(orderRow.id, orderRow.accessTokenHash);
+  redirect(`/orders/${orderRow.id}`);
 }

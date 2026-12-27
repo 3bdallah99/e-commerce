@@ -64,6 +64,14 @@ export function StoreFooter() {
                     </Link>
                   </li>
                 ))}
+                <li>
+                  <Link
+                    href="/orders"
+                    className="font-semibold text-tag transition-colors hover:text-lilac"
+                  >
+                    متابعة الطلبات الرقمية
+                  </Link>
+                </li>
               </ul>
             </div>
 
