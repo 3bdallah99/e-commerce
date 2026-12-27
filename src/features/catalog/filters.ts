@@ -1,3 +1,4 @@
+import { normalizeForSearch } from "@/lib/arabic";
 import { getServiceLabel, isServiceType, type ServiceType } from "./categories";
 
 export const SORT_KEYS = [
@@ -27,6 +28,20 @@ export const QUICK_GAME_FILTERS = [
   { key: "playstation", label: "بلايستيشن • PS5", match: "ps5" },
   { key: "xbox", label: "إكس بوكس • Xbox", match: "xbox" },
   { key: "fc", label: "كرة القدم • EA FC", match: "fc" },
+] as const;
+
+/**
+ * What customers type for games and platforms whose names we store in English.
+ * `match` is looked for in the product's name, game and platform.
+ */
+const SEARCH_ALIASES = [
+  { match: ["fortnite"], words: "فورتنايت فورت نايت فيبوكس" },
+  { match: ["pubg"], words: "ببجي بوبجي موبايل" },
+  { match: ["mobile legends"], words: "موبايل ليجندز ليجند جواهر" },
+  { match: ["playstation", "ps5", "ps4"], words: "بلايستيشن بلاي ستيشن سوني" },
+  { match: ["xbox"], words: "إكس بوكس إكسبوكس" },
+  { match: ["ea sports fc"], words: "فيفا fifa كرة القدم" },
+  { match: ["gta", "grand theft auto"], words: "قراند جراند جي تي ايه" },
 ] as const;
 
 export type QuickGameKey = (typeof QUICK_GAME_FILTERS)[number]["key"];
@@ -110,7 +125,7 @@ export function filterAndSortProducts<T extends FilterableProduct>(
   items: readonly T[],
   filters: CatalogFilters,
 ): T[] {
-  const needle = filters.q.toLocaleLowerCase("ar");
+  const words = normalizeForSearch(filters.q).split(/\s+/).filter(Boolean);
   const gameFilter = filters.game
     ? QUICK_GAME_FILTERS.find((g) => g.key === filters.game)
     : null;
@@ -119,20 +134,26 @@ export function filterAndSortProducts<T extends FilterableProduct>(
     if (filters.service && item.serviceType !== filters.service) return false;
     if (filters.inStock && item.stock <= 0) return false;
 
+    const identity = normalizeForSearch(
+      [item.name, item.gameTitle, item.platform].join(" "),
+    );
     const searchable = [
-      item.name,
-      item.description,
-      item.gameTitle,
-      item.platform,
-      getServiceLabel(item.serviceType),
-      item.slug,
-    ]
-      .join(" ")
-      .toLocaleLowerCase("ar");
+      identity,
+      normalizeForSearch(
+        [item.description, getServiceLabel(item.serviceType), item.slug].join(
+          " ",
+        ),
+      ),
+    ].join(" ");
 
     if (gameFilter && !searchable.includes(gameFilter.match)) return false;
-    if (needle && !searchable.includes(needle)) return false;
-    return true;
+    if (words.length === 0) return true;
+
+    const aliases = SEARCH_ALIASES.filter(({ match }) =>
+      match.some((name) => identity.includes(name)),
+    ).map(({ words }) => normalizeForSearch(words));
+    const text = [searchable, ...aliases].join(" ");
+    return words.every((word) => text.includes(word));
   });
 
   return [...filtered].sort((a, b) => {

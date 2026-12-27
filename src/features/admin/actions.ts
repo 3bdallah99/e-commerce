@@ -5,11 +5,14 @@ import { revalidatePath } from "next/cache";
 import { db } from "@/db";
 import { orderItems, orders, products } from "@/db/schema";
 import { isValidUuid } from "@/features/cart/cart-cookie";
+import { allowedFulfillmentStatuses } from "@/features/orders/status";
 import { AdminForbiddenError, requireAdminSession } from "./auth";
+import { saveProductFields } from "./product-fields";
 import {
   parseNonNegativeStock,
   validateAdminProductInput,
   validateFulfillmentInput,
+  validateProductFields,
 } from "./validation";
 
 export type AdminMutationState = {
@@ -53,14 +56,23 @@ export async function createProductAdminAction(
       priceSar: formData.get("priceSar"),
       stock: formData.get("stock"),
       featured: formData.get("featured"),
-      active: formData.get("active") ?? "on",
+      active: formData.get("active"),
     });
 
     if (!parsed.ok) {
       return { ok: false, message: parsed.error };
     }
 
-    await db.insert(products).values(parsed.data);
+    const fields = validateProductFields(formData.get("fields"));
+    if (!fields.ok) return { ok: false, message: fields.error };
+
+    await db.transaction(async (tx) => {
+      const [created] = await tx
+        .insert(products)
+        .values(parsed.data)
+        .returning({ id: products.id });
+      await saveProductFields(tx, created.id, fields.data);
+    });
 
     revalidatePath("/", "layout");
     revalidatePath("/admin");
@@ -108,10 +120,20 @@ export async function updateProductAdminAction(
       return { ok: false, message: parsed.error };
     }
 
-    await db
-      .update(products)
-      .set(parsed.data)
-      .where(eq(products.id, productId));
+    const fields = validateProductFields(formData.get("fields"));
+    if (!fields.ok) return { ok: false, message: fields.error };
+
+    const found = await db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(products)
+        .set(parsed.data)
+        .where(eq(products.id, productId))
+        .returning({ id: products.id });
+      if (!updated) return false;
+      await saveProductFields(tx, updated.id, fields.data);
+      return true;
+    });
+    if (!found) return { ok: false, message: "لم نعثر على هذا المنتج." };
 
     revalidatePath("/", "layout");
     revalidatePath(`/products/${parsed.data.slug}`);
@@ -171,7 +193,6 @@ export async function updateOrderFulfillmentAdminAction(
 
     const parsed = validateFulfillmentInput({
       fulfillmentStatus: formData.get("fulfillmentStatus"),
-      playerAccountId: formData.get("playerAccountId"),
       fulfillmentNote: formData.get("fulfillmentNote"),
       rentalExpiresAt: formData.get("rentalExpiresAt"),
       rentalPresetDays: formData.get("rentalPresetDays"),
@@ -181,19 +202,50 @@ export async function updateOrderFulfillmentAdminAction(
       return { ok: false, message: parsed.error };
     }
 
+    const [order] = await db
+      .select({ status: orders.status })
+      .from(orders)
+      .where(eq(orders.id, orderId))
+      .limit(1);
+    if (!order) return { ok: false, message: "لم نعثر على هذا الطلب." };
+
+    const allowed = allowedFulfillmentStatuses(order.status);
+    if (allowed.length === 0) {
+      return { ok: false, message: "لا يمكن تعديل طلب ملغي." };
+    }
+    if (!allowed.includes(parsed.data.fulfillmentStatus)) {
+      return {
+        ok: false,
+        message: "لا يمكن تنفيذ الطلب أو تسليمه قبل تأكيد الدفع.",
+      };
+    }
+    if (order.status !== "paid" && parsed.data.rentalExpiresAt) {
+      return {
+        ok: false,
+        message: "لا يمكن بدء مدة التأجير قبل تأكيد الدفع.",
+      };
+    }
+
     const fulfilledAt =
       parsed.data.fulfillmentStatus === "fulfilled" ? new Date() : null;
 
-    await db
+    // Matching the status again stops a change made since we read it above.
+    const updated = await db
       .update(orders)
       .set({
         fulfillmentStatus: parsed.data.fulfillmentStatus,
-        playerAccountId: parsed.data.playerAccountId,
         fulfillmentNote: parsed.data.fulfillmentNote,
         rentalExpiresAt: parsed.data.rentalExpiresAt,
         fulfilledAt,
       })
-      .where(eq(orders.id, orderId));
+      .where(and(eq(orders.id, orderId), eq(orders.status, order.status)))
+      .returning({ id: orders.id });
+    if (updated.length === 0) {
+      return {
+        ok: false,
+        message: "تغيّرت حالة الطلب أثناء الحفظ. حدّث الصفحة وحاول مجدداً.",
+      };
+    }
 
     revalidatePath("/admin");
     revalidatePath("/account");

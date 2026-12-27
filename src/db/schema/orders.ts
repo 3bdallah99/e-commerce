@@ -3,6 +3,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   text,
@@ -11,6 +12,8 @@ import {
 } from "drizzle-orm/pg-core";
 import { user } from "./accounts";
 import { products } from "./catalog";
+
+export type OrderAnswer = { fieldId: string; label: string; value: string };
 
 export const orders = pgTable(
   "orders",
@@ -31,8 +34,6 @@ export const orders = pgTable(
     customerName: text("customer_name").notNull(),
     customerEmail: text("customer_email").notNull(),
     customerPhone: text("customer_phone").notNull().default(""),
-    /** Player ID / Gamertag / Epic ID for V-Bucks top-ups and account rentals. */
-    playerAccountId: text("player_account_id").notNull().default(""),
     customerNotes: text("customer_notes").notNull().default(""),
     /** Saved visitor currency, exchange rate, and converted minor-unit totals. */
     currency: text().notNull(),
@@ -80,6 +81,8 @@ export const orderItems = pgTable(
     deliveryLabel: text("delivery_label").notNull(),
     rentalDuration: text("rental_duration"),
     imageUrl: text("image_url"),
+    /** What the customer filled in, with the labels as they were at the time. */
+    answers: jsonb().$type<OrderAnswer[]>().notNull().default([]),
     quantity: integer().notNull(),
     unitBaseMinor: integer("unit_base_minor").notNull(),
     unitPriceMinor: integer("unit_price_minor").notNull(),

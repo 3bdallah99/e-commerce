@@ -1,20 +1,29 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useRef } from "react";
+import { BidiText } from "@/features/catalog/bidi-text";
+import type { ProductField } from "@/features/catalog/field-answers";
+import { FieldControl } from "@/features/catalog/field-control";
 import { BoltIcon, ShieldCheckIcon } from "@/features/catalog/icons";
+import { submitWithoutReset } from "@/lib/submit-without-reset";
 import { type CheckoutActionState, placeOrderAction } from "./actions";
 
 const INITIAL_STATE: CheckoutActionState = {};
 
+export type CheckoutLine = {
+  productId: string;
+  name: string;
+  fields: ProductField[];
+};
+
 export function CheckoutForm({
-  requiresPlayerAccount,
-  hasRentalLines,
+  lines,
   formattedTotal,
   defaultCustomerName = "",
   defaultCustomerEmail = "",
 }: {
-  requiresPlayerAccount: boolean;
-  hasRentalLines: boolean;
+  /** The products in the cart that ask the customer for something. */
+  lines: CheckoutLine[];
   formattedTotal: string;
   defaultCustomerName?: string;
   defaultCustomerEmail?: string;
@@ -24,8 +33,23 @@ export function CheckoutForm({
     INITIAL_STATE,
   );
 
+  // Take the customer to the first problem, which may be off screen on a phone.
+  const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (!state.formError) return;
+    formRef.current
+      ?.querySelector<HTMLElement>("[aria-invalid='true']")
+      ?.focus();
+  }, [state]);
+
   return (
-    <form action={formAction} className="space-y-6" noValidate>
+    <form
+      ref={formRef}
+      action={formAction}
+      onSubmit={submitWithoutReset(formAction)}
+      className="space-y-6"
+      noValidate
+    >
       {state.formError && (
         <div
           role="alert"
@@ -45,8 +69,8 @@ export function CheckoutForm({
             </h2>
           </div>
           <p className="mt-1.5 text-xs text-bone/60">
-            تُرسل الأكواد الرقمية وبيانات الحسابات المستأجرة وإشعارات الشحن إلى
-            بريدك الإلكتروني.
+            تظهر الأكواد وبيانات الحسابات المستأجرة في صفحة طلبك. نستخدم بريدك
+            الإلكتروني للتحقق من أن الطلب لك.
           </p>
         </div>
 
@@ -61,6 +85,7 @@ export function CheckoutForm({
             <input
               id="customerName"
               name="customerName"
+              aria-invalid={Boolean(state.fieldErrors?.customerName)}
               type="text"
               required
               autoComplete="name"
@@ -85,6 +110,7 @@ export function CheckoutForm({
             <input
               id="customerEmail"
               name="customerEmail"
+              aria-invalid={Boolean(state.fieldErrors?.customerEmail)}
               type="email"
               dir="ltr"
               required
@@ -111,6 +137,7 @@ export function CheckoutForm({
           <input
             id="customerPhone"
             name="customerPhone"
+            aria-invalid={Boolean(state.fieldErrors?.customerPhone)}
             type="tel"
             dir="ltr"
             autoComplete="tel"
@@ -126,52 +153,32 @@ export function CheckoutForm({
         </div>
       </section>
 
-      {/* Section 2: Gaming Account Details (Required for Top-Ups, helpful for Rentals) */}
-      <section className="panel space-y-4 p-5 sm:p-6">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <span className="stamp bg-tag px-2.5 text-base text-ink">2</span>
-            <h2 className="font-display text-xl text-bone sm:text-2xl">
-              تفاصيل حساب الألعاب والتسليم الرقمي
-            </h2>
-          </div>
-          <p className="mt-1.5 text-xs text-bone/60">
-            {requiresPlayerAccount
-              ? "تحتوي سلتك على باقة شحن عملات — يرجى كتابة معرّف حسابك داخل اللعبة بدقة لإتمام الشحن."
-              : hasRentalLines
-                ? "تحتوي سلتك على تأجير حساب — يمكنك إضافة اسم منصتك أو أي ملاحظات لتسهيل التفعيل."
-                : "اختياري: أضف معرّف حسابك أو أي ملاحظة تخص التفعيل الرقمي."}
-          </p>
+      {/* Section 2: Each product's own questions, set by the admin */}
+      <section className="panel space-y-5 p-5 sm:p-6">
+        <div className="flex items-center gap-2.5">
+          <span className="stamp bg-tag px-2.5 text-base text-ink">2</span>
+          <h2 className="font-display text-xl text-bone sm:text-2xl">
+            بيانات التسليم لكل منتج
+          </h2>
         </div>
 
-        <div className="space-y-1.5">
-          <label
-            htmlFor="playerAccountId"
-            className="block text-xs font-bold text-bone/85"
+        {lines.map((line) => (
+          <fieldset
+            key={line.productId}
+            className="space-y-4 rounded-xl border-2 border-bone/15 bg-ink p-4"
           >
-            معرّف الحساب داخل اللعبة{" "}
-            {requiresPlayerAccount ? (
-              <span className="text-hot">*</span>
-            ) : (
-              <span className="font-normal text-bone/55">(اختياري)</span>
-            )}
-          </label>
-          <input
-            id="playerAccountId"
-            name="playerAccountId"
-            type="text"
-            dir="ltr"
-            required={requiresPlayerAccount}
-            defaultValue={state.values?.playerAccountId ?? ""}
-            placeholder="Epic ID / PUBG ID / MLBB: User ID (Zone ID) / PSN ID"
-            className="field min-h-12 w-full px-4 py-2.5 text-start text-base sm:text-sm"
-          />
-          {state.fieldErrors?.playerAccountId && (
-            <p className="text-xs font-bold text-hot">
-              {state.fieldErrors.playerAccountId}
-            </p>
-          )}
-        </div>
+            <legend className="px-2 text-sm font-bold text-lilac">
+              <BidiText text={line.name} />
+            </legend>
+            {line.fields.map((field) => (
+              <FieldControl
+                key={field.id}
+                field={field}
+                error={state.answerErrors?.[field.id]}
+              />
+            ))}
+          </fieldset>
+        ))}
 
         <div className="space-y-1.5">
           <label
@@ -203,12 +210,8 @@ export function CheckoutForm({
             </h2>
             <p className="text-xs leading-relaxed text-bone/70">
               لا يقوم متجرنا بحفظ أو طلب أرقام البطاقات البنكية. عند تأكيد الطلب
-              يُحجز المخزون فوراً بالسعر والعملة المحفوظة، وتتم عملية السداد عبر
-              صفحة الدفع المستضافة والمشفّرة لبوابة{" "}
-              <span dir="ltr" className="font-bold text-lilac">
-                XPay
-              </span>
-              .
+              يُحجز المخزون بالسعر والعملة المحفوظة. الدفع الإلكتروني غير متاح
+              بعد، ولن يُخصم منك أي مبلغ الآن.
             </p>
           </div>
         </div>

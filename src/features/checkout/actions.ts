@@ -5,8 +5,10 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { orderItems, orders, products } from "@/db/schema";
+import { type OrderAnswer, orderItems, orders, products } from "@/db/schema";
 import { CART_COOKIE_NAME, parseCartCookie } from "@/features/cart/cart-cookie";
+import { checkAnswers } from "@/features/catalog/field-answers";
+import { listProductFields } from "@/features/catalog/queries";
 import {
   addOrderTokenToMap,
   generateOrderAccessToken,
@@ -27,6 +29,8 @@ import {
 export type CheckoutActionState = {
   formError?: string;
   fieldErrors?: CheckoutFieldErrors;
+  /** Problems with a product's own questions, by field id. */
+  answerErrors?: Record<string, string>;
   values?: CheckoutInputFields;
 };
 
@@ -53,14 +57,12 @@ export async function placeOrderAction(
   }
 
   const productIds = entries.map((e) => e.productId);
-  const [activeRows, pricing, session] = await Promise.all([
+  const [activeRows, fieldsByProduct, pricing, session] = await Promise.all([
     db
-      .select({
-        id: products.id,
-        serviceType: products.serviceType,
-      })
+      .select({ id: products.id })
       .from(products)
       .where(and(eq(products.active, true), inArray(products.id, productIds))),
+    listProductFields(productIds),
     getVisitorPricing(),
     getServerSession(),
   ]);
@@ -72,26 +74,30 @@ export async function placeOrderAction(
     };
   }
 
-  const requiresPlayerAccount = activeRows.some(
-    (row) => row.serviceType === "topup",
-  );
+  const validation = validateCheckoutInput({
+    customerName: formData.get("customerName"),
+    customerEmail: formData.get("customerEmail"),
+    customerPhone: formData.get("customerPhone"),
+    customerNotes: formData.get("customerNotes"),
+  });
 
-  const validation = validateCheckoutInput(
-    {
-      customerName: formData.get("customerName"),
-      customerEmail: formData.get("customerEmail"),
-      customerPhone: formData.get("customerPhone"),
-      playerAccountId: formData.get("playerAccountId"),
-      customerNotes: formData.get("customerNotes"),
-    },
-    { requiresPlayerAccount },
-  );
+  const input = Object.fromEntries(formData);
+  const answersByProduct = new Map<string, OrderAnswer[]>();
+  const answerErrors: Record<string, string> = {};
+  for (const [productId, fields] of fieldsByProduct) {
+    const { answers, errors } = checkAnswers(fields, input);
+    answersByProduct.set(productId, answers);
+    Object.assign(answerErrors, errors);
+  }
 
-  if (!validation.ok) {
+  if (!validation.ok || Object.keys(answerErrors).length > 0) {
+    // The admin may have changed the questions since the page was opened.
+    revalidatePath("/checkout");
     return {
-      formError: validation.formError,
-      fieldErrors: validation.fieldErrors,
-      values: validation.values,
+      formError: "يرجى مراجعة الحقول المطلوبة وتصحيح البيانات الموضحة أدناه.",
+      fieldErrors: validation.ok ? undefined : validation.fieldErrors,
+      answerErrors,
+      values: validation.ok ? validation.data : validation.values,
     };
   }
 
@@ -117,6 +123,7 @@ export async function placeOrderAction(
         deliveryLabel: string;
         rentalDuration: string | null;
         imageUrl: string | null;
+        answers: OrderAnswer[];
         quantity: number;
         unitBaseMinor: number;
         unitPriceMinor: number;
@@ -169,6 +176,7 @@ export async function placeOrderAction(
           deliveryLabel: decremented.deliveryLabel,
           rentalDuration: decremented.rentalDuration,
           imageUrl: decremented.imageUrl,
+          answers: answersByProduct.get(decremented.id) ?? [],
           quantity: entry.quantity,
           unitBaseMinor,
           unitPriceMinor,
@@ -186,7 +194,6 @@ export async function placeOrderAction(
           customerName: validation.data.customerName,
           customerEmail: validation.data.customerEmail,
           customerPhone: validation.data.customerPhone,
-          playerAccountId: validation.data.playerAccountId,
           customerNotes: validation.data.customerNotes,
           currency: pricing.currency,
           exchangeRate: pricing.rate,

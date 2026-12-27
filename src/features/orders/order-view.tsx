@@ -14,6 +14,7 @@ import {
 } from "@/features/catalog/icons";
 import { formatMoney } from "@/lib/money";
 import { UiverseLoader } from "@/lib/uiverse-loader";
+import { OrderAnswers } from "./order-answers";
 import { OrderVerifyForm } from "./order-verify-form";
 import { getOrderForViewer } from "./queries";
 import {
@@ -194,6 +195,7 @@ export async function OrderView({
                     </span>{" "}
                     • {item.deliveryLabel}
                   </p>
+                  <OrderAnswers answers={item.answers} />
                 </div>
 
                 <span className="shrink-0 font-display text-base text-bone sm:text-lg">
@@ -256,18 +258,6 @@ export async function OrderView({
                     className="mt-0.5 text-end font-mono text-sm text-bone"
                   >
                     {order.customerPhone}
-                  </dd>
-                </div>
-              )}
-
-              {order.playerAccountId && (
-                <div>
-                  <dt className="text-bone/55">معرّف الحساب في اللعبة</dt>
-                  <dd
-                    dir="ltr"
-                    className="mt-0.5 text-end font-mono text-sm font-bold text-ok"
-                  >
-                    {order.playerAccountId}
                   </dd>
                 </div>
               )}

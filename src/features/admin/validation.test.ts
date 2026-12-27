@@ -5,6 +5,7 @@ import {
   parseSarToMinor,
   validateAdminProductInput,
   validateFulfillmentInput,
+  validateProductFields,
 } from "./validation";
 
 describe("admin SAR minor-unit and stock validation", () => {
@@ -75,19 +76,62 @@ describe("admin SAR minor-unit and stock validation", () => {
     const now = Date.now();
     const res = validateFulfillmentInput({
       fulfillmentStatus: "fulfilled",
-      playerAccountId: "  5182930411 ",
       fulfillmentNote: "  تم شحن الباقة بنجاح ",
       rentalExpiresAt: "",
       rentalPresetDays: "7",
     });
     expect(res.ok).toBe(true);
     if (res.ok) {
-      expect(res.data.playerAccountId).toBe("5182930411");
       expect(res.data.fulfillmentNote).toBe("تم شحن الباقة بنجاح");
       expect(res.data.rentalExpiresAt).not.toBeNull();
       expect(res.data.rentalExpiresAt?.getTime()).toBeGreaterThan(
         now + 6 * 24 * 60 * 60 * 1000,
       );
     }
+  });
+});
+
+describe("validateProductFields", () => {
+  const question = {
+    id: null,
+    label: " معرّف اللاعب ",
+    type: "number",
+    required: true,
+    options: [],
+  };
+  const check = (fields: unknown) =>
+    validateProductFields(JSON.stringify(fields));
+
+  it("trims labels and drops options from anything but a list", () => {
+    expect(check([{ ...question, options: ["x"] }])).toEqual({
+      ok: true,
+      data: [{ ...question, label: "معرّف اللاعب", options: [] }],
+    });
+  });
+
+  it("removes blank and repeated choices", () => {
+    const result = check([
+      { ...question, type: "select", options: ["عادي", " عادي ", "", "سريع"] },
+    ]);
+    expect(result.ok && result.data[0].options).toEqual(["عادي", "سريع"]);
+  });
+
+  it.each([
+    ["no label", [{ ...question, label: "  " }]],
+    ["an unknown type", [{ ...question, type: "toString" }]],
+    [
+      "a list with one choice",
+      [{ ...question, type: "select", options: ["أ"] }],
+    ],
+    ["an empty question", [null]],
+    ["too many questions", Array(11).fill(question)],
+    ["something else than a list", { a: 1 }],
+  ])("rejects %s", (_name, fields) => {
+    expect(check(fields).ok).toBe(false);
+  });
+
+  it("rejects missing or broken JSON instead of deleting every question", () => {
+    expect(validateProductFields(null).ok).toBe(false);
+    expect(validateProductFields("[").ok).toBe(false);
   });
 });

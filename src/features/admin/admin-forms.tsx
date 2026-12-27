@@ -1,26 +1,36 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { SERVICE_LABELS, SERVICE_TYPES } from "@/features/catalog/categories";
+import { BoltIcon } from "@/features/catalog/icons";
 import {
-  BoltIcon,
-  CheckCircleIcon,
-  LinkCopyIcon,
-} from "@/features/catalog/icons";
-import {
+  allowedFulfillmentStatuses,
   FULFILLMENT_STATUS_CONFIG,
   FULFILLMENT_STATUS_KEYS,
 } from "@/features/orders/status";
+import { submitWithoutReset } from "@/lib/submit-without-reset";
 import {
   type AdminMutationState,
   createProductAdminAction,
   updateOrderFulfillmentAdminAction,
   updateProductAdminAction,
 } from "./actions";
+import { type DraftField, ProductFieldsEditor } from "./product-fields-editor";
 import type { AdminProductRecord } from "./queries";
 import { formatMinorToSarInput } from "./validation";
 
 const INITIAL_STATE: AdminMutationState = {};
+
+/** A new product starts as a top-up, which can't be delivered without this. */
+const NEW_PRODUCT_FIELDS: DraftField[] = [
+  {
+    id: null,
+    label: "معرّف اللاعب (Player ID)",
+    type: "short_text",
+    required: true,
+    options: [],
+  },
+];
 
 function toDateTimeLocalValue(date: Date | null): string {
   if (!date) return "";
@@ -31,16 +41,16 @@ function toDateTimeLocalValue(date: Date | null): string {
 
 export function AdminOrderFulfillmentForm({
   orderId,
+  orderStatus,
   initialFulfillmentStatus,
-  initialPlayerAccountId,
   initialFulfillmentNote,
   initialRentalExpiresAt,
   hasTopup,
   hasRental,
 }: {
   orderId: string;
+  orderStatus: string;
   initialFulfillmentStatus: string;
-  initialPlayerAccountId: string;
   initialFulfillmentNote: string;
   initialRentalExpiresAt: Date | null;
   hasTopup: boolean;
@@ -51,21 +61,15 @@ export function AdminOrderFulfillmentForm({
     INITIAL_STATE,
   );
   const [statusValue, setStatusValue] = useState(initialFulfillmentStatus);
-  const [playerIdValue, setPlayerIdValue] = useState(initialPlayerAccountId);
   const [noteValue, setNoteValue] = useState(initialFulfillmentNote);
   const [presetDaysValue, setPresetDaysValue] = useState("");
   const [expiresValue, setExpiresValue] = useState(() =>
     toDateTimeLocalValue(initialRentalExpiresAt),
   );
-  const [copied, setCopied] = useState(false);
 
   useEffect(() => {
     setStatusValue(initialFulfillmentStatus);
   }, [initialFulfillmentStatus]);
-
-  useEffect(() => {
-    setPlayerIdValue(initialPlayerAccountId);
-  }, [initialPlayerAccountId]);
 
   useEffect(() => {
     setNoteValue(initialFulfillmentNote);
@@ -76,16 +80,8 @@ export function AdminOrderFulfillmentForm({
     setPresetDaysValue("");
   }, [initialRentalExpiresAt]);
 
-  async function handleCopyPlayerId() {
-    if (!playerIdValue) return;
-    try {
-      await navigator.clipboard.writeText(playerIdValue);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  }
+  const allowedStatuses = allowedFulfillmentStatuses(orderStatus);
+  const isPaid = orderStatus === "paid";
 
   const notePlaceholder = hasRental
     ? "اكتب بيانات الحساب المستأجر (البريد، الرمز المؤقت، وخطوات الدخول على المنصة)…"
@@ -96,6 +92,7 @@ export function AdminOrderFulfillmentForm({
   return (
     <form
       action={formAction}
+      onSubmit={submitWithoutReset(formAction)}
       className="space-y-3.5 rounded-xl border-2 border-bone/15 bg-ink p-4"
     >
       <input type="hidden" name="orderId" value={orderId} />
@@ -115,46 +112,6 @@ export function AdminOrderFulfillmentForm({
 
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="space-y-1.5">
-          <div className="flex items-center justify-between gap-2">
-            <label
-              htmlFor={`player-${orderId}`}
-              className="block text-xs font-bold text-bone/85"
-            >
-              معرّف اللاعب / الحساب (Player ID)
-            </label>
-            {playerIdValue && (
-              <button
-                type="button"
-                onClick={handleCopyPlayerId}
-                className="inline-flex items-center gap-1 text-[11px] font-bold text-tag hover:text-lilac"
-              >
-                {copied ? (
-                  <>
-                    <CheckCircleIcon className="h-3.5 w-3.5 text-ok" />
-                    <span className="text-ok">تم النسخ</span>
-                  </>
-                ) : (
-                  <>
-                    <LinkCopyIcon className="h-3.5 w-3.5" />
-                    <span>نسخ المعرّف</span>
-                  </>
-                )}
-              </button>
-            )}
-          </div>
-          <input
-            id={`player-${orderId}`}
-            name="playerAccountId"
-            type="text"
-            dir="ltr"
-            value={playerIdValue}
-            onChange={(e) => setPlayerIdValue(e.target.value)}
-            placeholder="PUBG ID / Epic ID / MLBB User (Zone)"
-            className="field min-h-11 w-full px-3.5 py-2 text-start font-mono text-base sm:text-sm"
-          />
-        </div>
-
-        <div className="space-y-1.5">
           <label
             htmlFor={`fulfill-status-${orderId}`}
             className="block text-xs font-bold text-bone/85"
@@ -169,7 +126,11 @@ export function AdminOrderFulfillmentForm({
             className="field min-h-11 w-full px-3.5 py-2 text-base sm:text-sm"
           >
             {FULFILLMENT_STATUS_KEYS.map((key) => (
-              <option key={key} value={key}>
+              <option
+                key={key}
+                value={key}
+                disabled={!allowedStatuses.includes(key)}
+              >
                 {FULFILLMENT_STATUS_CONFIG[key].badge}
               </option>
             ))}
@@ -177,7 +138,14 @@ export function AdminOrderFulfillmentForm({
         </div>
       </div>
 
-      {(hasRental || initialRentalExpiresAt) && (
+      {!isPaid && (
+        <p className="text-xs font-bold text-tag">
+          لم يُدفع هذا الطلب بعد. لا يمكن تسليمه، ولا تكتب أي كود أو بيانات حساب
+          في رسالة العميل قبل تأكيد الدفع.
+        </p>
+      )}
+
+      {isPaid && (hasRental || initialRentalExpiresAt) && (
         <div className="grid gap-3 rounded-lg border border-tag/35 bg-tag/5 p-3 sm:grid-cols-2">
           <div className="space-y-1">
             <label
@@ -264,9 +232,23 @@ export function AdminProductForm({
   );
 
   const prefix = product ? `edit-${product.id}` : "create";
+  const formRef = useRef<HTMLFormElement>(null);
+  const [createdCount, setCreatedCount] = useState(0);
+
+  // Start the next new product empty, but keep the entries after an error.
+  useEffect(() => {
+    if (!state.ok || isEdit) return;
+    formRef.current?.reset();
+    setCreatedCount((count) => count + 1);
+  }, [state, isEdit]);
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form
+      ref={formRef}
+      action={formAction}
+      onSubmit={submitWithoutReset(formAction)}
+      className="space-y-4"
+    >
       {product && <input type="hidden" name="productId" value={product.id} />}
 
       {state.message && (
@@ -514,6 +496,17 @@ export function AdminProductForm({
           className="field w-full px-3.5 py-2 text-base sm:text-sm"
         />
       </div>
+
+      {/* The key loads the saved questions again after they were added or removed. */}
+      <ProductFieldsEditor
+        key={
+          product
+            ? product.fields.map((field) => field.id).join()
+            : createdCount
+        }
+        prefix={prefix}
+        initialFields={product ? product.fields : NEW_PRODUCT_FIELDS}
+      />
 
       <div className="flex flex-wrap items-center justify-between gap-4 pt-1">
         <div className="flex flex-wrap items-center gap-5 text-xs font-bold text-bone">

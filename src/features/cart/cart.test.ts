@@ -100,8 +100,6 @@ describe("calculateCartPricing", () => {
     expect(cart.lines[1]?.effectiveQuantity).toBe(2);
     expect(cart.lines[1]?.stockAdjusted).toBe(true);
     expect(cart.totalUnits).toBe(4);
-    expect(cart.requiresPlayerAccount).toBe(true);
-    expect(cart.hasRentalLines).toBe(true);
 
     const sumOfLines = cart.lines.reduce((s, l) => s + l.lineTotalMinor, 0);
     expect(cart.subtotalMinor).toBe(sumOfLines);

@@ -1,4 +1,6 @@
+import { isValidUuid } from "@/features/cart/cart-cookie";
 import { isServiceType, type ServiceType } from "@/features/catalog/categories";
+import type { ProductField } from "@/features/catalog/field-answers";
 import {
   type FulfillmentStatusKey,
   isFulfillmentStatus,
@@ -179,16 +181,97 @@ export function validateAdminProductInput(raw: {
   };
 }
 
+export const MAX_PRODUCT_FIELDS = 10;
+const MAX_LABEL_LENGTH = 100;
+const MAX_OPTIONS = 30;
+
+const FIELD_TYPES: Record<ProductField["type"], true> = {
+  short_text: true,
+  long_text: true,
+  number: true,
+  select: true,
+};
+
+export type ValidatedProductField = Omit<ProductField, "id"> & {
+  /** Null for a question that is not saved yet. */
+  id: string | null;
+};
+
+function isFieldType(value: unknown): value is ProductField["type"] {
+  return typeof value === "string" && Object.hasOwn(FIELD_TYPES, value);
+}
+
+/** Checks the questions an admin set for a product, sent as JSON. */
+export function validateProductFields(
+  raw: unknown,
+): { ok: true; data: ValidatedProductField[] } | { ok: false; error: string } {
+  let list: unknown;
+  try {
+    list = JSON.parse(String(raw ?? ""));
+  } catch {
+    list = null;
+  }
+  if (!Array.isArray(list) || list.length > MAX_PRODUCT_FIELDS) {
+    return {
+      ok: false,
+      error: `أسئلة العميل غير صالحة. الحد الأقصى ${MAX_PRODUCT_FIELDS} أسئلة.`,
+    };
+  }
+
+  const data: ValidatedProductField[] = [];
+  for (const [index, item] of list.entries()) {
+    const { id, label, type, required, options } = (item ?? {}) as Record<
+      string,
+      unknown
+    >;
+    const name = typeof label === "string" ? label.trim() : "";
+    if (!name || name.length > MAX_LABEL_LENGTH) {
+      return {
+        ok: false,
+        error: `اكتب نص السؤال ${index + 1} بما لا يزيد على ${MAX_LABEL_LENGTH} حرف.`,
+      };
+    }
+    if (!isFieldType(type)) {
+      return { ok: false, error: `نوع إجابة السؤال ${index + 1} غير صالح.` };
+    }
+
+    const choices =
+      type === "select" && Array.isArray(options)
+        ? [...new Set(options.map((option) => String(option).trim()))].filter(
+            Boolean,
+          )
+        : [];
+    if (
+      type === "select" &&
+      (choices.length < 2 ||
+        choices.length > MAX_OPTIONS ||
+        choices.some((choice) => choice.length > MAX_LABEL_LENGTH))
+    ) {
+      return {
+        ok: false,
+        error: `أضف من اختيارين إلى ${MAX_OPTIONS} اختياراً للسؤال ${index + 1}.`,
+      };
+    }
+
+    data.push({
+      id: typeof id === "string" && isValidUuid(id) ? id : null,
+      label: name,
+      type,
+      required: required === true,
+      options: choices,
+    });
+  }
+  return { ok: true, data };
+}
+
 export type ValidatedFulfillmentInput = {
   fulfillmentStatus: FulfillmentStatusKey;
-  playerAccountId: string;
   fulfillmentNote: string;
   rentalExpiresAt: Date | null;
 };
 
 export function validateFulfillmentInput(raw: {
   fulfillmentStatus: unknown;
-  playerAccountId: unknown;
   fulfillmentNote: unknown;
   rentalExpiresAt: unknown;
   rentalPresetDays?: unknown;
@@ -202,9 +285,6 @@ export function validateFulfillmentInput(raw: {
     return { ok: false, error: "حالة التنفيذ المختارة غير صالحة." };
   }
 
-  const playerAccountId = String(raw.playerAccountId ?? "")
-    .trim()
-    .slice(0, 140);
   const fulfillmentNote = String(raw.fulfillmentNote ?? "")
     .trim()
     .slice(0, 2000);
@@ -230,7 +310,6 @@ export function validateFulfillmentInput(raw: {
     ok: true,
     data: {
       fulfillmentStatus: statusStr,
-      playerAccountId,
       fulfillmentNote,
       rentalExpiresAt,
     },

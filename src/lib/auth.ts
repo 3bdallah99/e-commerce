@@ -15,6 +15,9 @@ export const auth = betterAuth({
       verification: schema.verification,
     },
   }),
+  // Sign-in and sign-up go through our server actions, which limit attempts.
+  // These paths would let a script go around that limit.
+  disabledPaths: ["/sign-in/email", "/sign-up/email"],
   emailAndPassword: {
     enabled: true,
     minPasswordLength: 8,

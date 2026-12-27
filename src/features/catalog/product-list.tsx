@@ -154,17 +154,18 @@ export async function ProductList({
       <section
         id="catalog"
         aria-labelledby="catalog-heading"
-        className="mx-auto w-full max-w-7xl scroll-mt-28 px-3.5 py-8 sm:px-6 sm:py-10 lg:px-8"
+        className="mx-auto w-full max-w-7xl scroll-mt-28 lg:scroll-mt-48 px-3.5 py-8 sm:px-6 sm:py-10 lg:px-8"
       >
         <div className="mb-6">
           <h2
             id="catalog-heading"
             className="font-display text-4xl text-bone sm:text-5xl"
           >
-            <span className="marker">الحيطان كلها لك</span>
+            <span className="marker">تصفّح جميع العروض</span>
           </h2>
           <p className="mt-3 max-w-xl text-sm text-bone/65">
-            شحن العملات، الألعاب الكاملة، وتأجير الحسابات. اختر وعلّق في سلتك.
+            شحن العملات، الألعاب الكاملة، وتأجير الحسابات. اختر ما يناسبك وأضفه
+            إلى سلتك.
           </p>
         </div>
 
@@ -178,10 +179,10 @@ export async function ProductList({
         {visibleProducts.length === 0 ? (
           <div className="panel p-12 text-center">
             <p className="font-display text-2xl text-bone">
-              ما لقينا شيء بهذا البحث
+              لم نجد نتائج لهذا البحث
             </p>
             <p className="mt-2 text-sm text-bone/60">
-              جرّب اسم لعبة ثانٍ أو امسح الفلاتر لعرض كل الباقات.
+              جرّب اسم لعبة أخرى، أو امسح الفلاتر لعرض جميع الباقات.
             </p>
             <Link
               href="/#catalog"

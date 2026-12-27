@@ -36,8 +36,6 @@ export type ComputedCart = {
   subtotalMinor: number;
   totalMinor: number;
   hasOutOfStockLines: boolean;
-  requiresPlayerAccount: boolean;
-  hasRentalLines: boolean;
 };
 
 /**
@@ -99,11 +97,5 @@ export function calculateCartPricing(
     subtotalMinor,
     totalMinor: subtotalMinor,
     hasOutOfStockLines: lines.some((line) => line.outOfStock),
-    requiresPlayerAccount: purchasableLines.some(
-      (line) => line.product.serviceType === "topup",
-    ),
-    hasRentalLines: purchasableLines.some(
-      (line) => line.product.serviceType === "rental",
-    ),
   };
 }

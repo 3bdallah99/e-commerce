@@ -127,6 +127,19 @@ describe("filterAndSortProducts", () => {
     ]);
   });
 
+  it.each([
+    ["فورت نايت", ["fortnite-vbucks-13500", "fortnite-vip-rental"]],
+    ["١٣٥٠٠", ["fortnite-vbucks-13500"]],
+    ["Fortnite 13500", ["fortnite-vbucks-13500"]],
+    ["zzz", []],
+  ])("finds %j however the customer spells it", (q, slugs) => {
+    const found = filterAndSortProducts(
+      sampleCatalog,
+      parseCatalogFilters({ q }),
+    );
+    expect(found.map((product) => product.slug)).toEqual(slugs);
+  });
+
   it("sorts accurately by integer minor units ascending and descending", () => {
     const asc = filterAndSortProducts(
       sampleCatalog,

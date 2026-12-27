@@ -21,6 +21,19 @@
 - **Currency shown:** Saudi Arabia SAR, Egypt EGP, UAE AED, UK GBP, euro countries EUR, everywhere else USD. If the country is unknown, SAR.
 - **Rates:** [ExchangeRate-API](https://www.exchangerate-api.com/docs/free) open access, free and without a key. It requires a link on pages that use its rates. Rates are kept in our database and refreshed after 12 hours. If the service is down we use the saved rates for up to 3 days, then show SAR.
 
+## Products
+
+- **Fields:** the admin chooses what each product asks the customer for, such as a player ID: short text, long text, a number, or a choice from a list, required or optional.
+- **Filled in at checkout,** once per product in the cart, whatever the quantity. Every product has its own answers, so one order can top up two different games.
+- **Saved on the order line with the field's label,** so changing a product's fields does not alter old orders.
+- **Postponed:** answers that change the price, and uploading images or files.
+
+## Protection
+
+- **Nothing is delivered before payment is confirmed.** The server refuses it, not only the admin page.
+- **Attempts are limited** for sign-in, sign-up and order lookup, and counted in our database because hosting may run several copies of the app. Limits by IP address need Cloudflare or Vercel in front.
+- **No default admin password.** `npm run setup` generates one in `.env`; the seed creates an admin only when both values are set.
+
 ## Language
 
 Arabic only, right to left, with the Cairo font and 0-9 digits. Texts are written directly in the components. If we add a second language later, we will need a translation library and will have to move them out.

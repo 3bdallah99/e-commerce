@@ -1,6 +1,6 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { db, pool } from "@/db";
-import { products, user } from "@/db/schema";
+import { productFields, products, user } from "@/db/schema";
 import { auth } from "@/lib/auth";
 
 const RETIRED_SLUGS = [
@@ -254,12 +254,53 @@ await db
     },
   });
 
+type SampleField = Omit<typeof productFields.$inferInsert, "productId">;
+
+const PUBG_FIELDS: SampleField[] = [
+  { label: "معرّف اللاعب (Player ID)", type: "number", required: true },
+];
+const MLBB_FIELDS: SampleField[] = [
+  { label: "معرّف الحساب (User ID)", type: "number", required: true },
+  { label: "رقم السيرفر (Zone ID)", type: "number", required: true },
+];
+const FORTNITE_FIELDS: SampleField[] = [
+  { label: "اسم حساب Epic Games", type: "short_text", required: true },
+];
+
+const SAMPLE_FIELDS: Record<string, SampleField[]> = {
+  "pubg-mobile-uc-3850": PUBG_FIELDS,
+  "pubg-mobile-uc-660": PUBG_FIELDS,
+  "mlbb-diamonds-1000": MLBB_FIELDS,
+  "mlbb-diamonds-86": MLBB_FIELDS,
+  "fortnite-vbucks-13500": FORTNITE_FIELDS,
+  "fortnite-vbucks-5000": FORTNITE_FIELDS,
+};
+
+for (const [slug, fields] of Object.entries(SAMPLE_FIELDS)) {
+  const [product] = await db
+    .select({ id: products.id })
+    .from(products)
+    .where(eq(products.slug, slug));
+  if (!product) continue;
+  const existing = await db.$count(
+    productFields,
+    eq(productFields.productId, product.id),
+  );
+  if (existing > 0) continue;
+  await db.insert(productFields).values(
+    fields.map((field, position) => ({
+      ...field,
+      position,
+      productId: product.id,
+    })),
+  );
+}
+
 console.log("Sample products are in place");
 
-const adminEmail = (process.env.SEED_ADMIN_EMAIL || "admin@playvault.local")
-  .trim()
-  .toLowerCase();
-const adminPassword = process.env.SEED_ADMIN_PASSWORD || "PlayVaultAdmin2026!";
+// No fallback values: a known password must never reach a real store.
+const adminEmail = (process.env.SEED_ADMIN_EMAIL ?? "").trim().toLowerCase();
+const adminPassword = process.env.SEED_ADMIN_PASSWORD ?? "";
 
 if (adminEmail && adminPassword.length >= 8) {
   const [existingAdmin] = await db

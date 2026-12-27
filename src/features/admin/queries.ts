@@ -1,6 +1,8 @@
 import { asc, desc, inArray } from "drizzle-orm";
 import { db } from "@/db";
-import { orderItems, orders, products } from "@/db/schema";
+import { type OrderAnswer, orderItems, orders, products } from "@/db/schema";
+import type { ProductField } from "@/features/catalog/field-answers";
+import { listProductFields } from "@/features/catalog/queries";
 import { BASE_CURRENCY, CURRENCIES, type Currency } from "@/lib/money";
 import { requireAdminSession } from "./auth";
 
@@ -22,7 +24,6 @@ export type AdminOrderRecord = {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
-  playerAccountId: string;
   customerNotes: string;
   currency: Currency;
   subtotalBaseMinor: number;
@@ -38,13 +39,16 @@ export type AdminOrderRecord = {
     serviceType: string;
     platform: string;
     rentalDuration: string | null;
+    answers: OrderAnswer[];
     quantity: number;
     unitPriceMinor: number;
     lineTotalMinor: number;
   }>;
 };
 
-export type AdminProductRecord = typeof products.$inferSelect;
+export type AdminProductRecord = typeof products.$inferSelect & {
+  fields: ProductField[];
+};
 
 export async function loadAdminDashboardData(): Promise<{
   products: AdminProductRecord[];
@@ -64,8 +68,14 @@ export async function loadAdminDashboardData(): Promise<{
     db.select().from(orders).orderBy(desc(orders.createdAt)).limit(100),
   ]);
 
+  const fieldsByProduct = await listProductFields(productRows.map((p) => p.id));
+  const productsWithFields = productRows.map((product) => ({
+    ...product,
+    fields: fieldsByProduct.get(product.id) ?? [],
+  }));
+
   if (orderRows.length === 0) {
-    return { products: productRows, orders: [] };
+    return { products: productsWithFields, orders: [] };
   }
 
   const orderIds = orderRows.map((o) => o.id);
@@ -79,6 +89,7 @@ export async function loadAdminDashboardData(): Promise<{
       serviceType: orderItems.serviceType,
       platform: orderItems.platform,
       rentalDuration: orderItems.rentalDuration,
+      answers: orderItems.answers,
       quantity: orderItems.quantity,
       unitPriceMinor: orderItems.unitPriceMinor,
       lineTotalMinor: orderItems.lineTotalMinor,
@@ -108,7 +119,6 @@ export async function loadAdminDashboardData(): Promise<{
       customerName: row.customerName,
       customerEmail: row.customerEmail,
       customerPhone: row.customerPhone,
-      playerAccountId: row.playerAccountId,
       customerNotes: row.customerNotes,
       currency: toSavedCurrency(row.currency),
       subtotalBaseMinor: row.subtotalBaseMinor,
@@ -121,7 +131,7 @@ export async function loadAdminDashboardData(): Promise<{
   });
 
   return {
-    products: productRows,
+    products: productsWithFields,
     orders: hydratedOrders,
   };
 }

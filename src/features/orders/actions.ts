@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
 import { isValidUuid } from "@/features/cart/cart-cookie";
+import { TOO_MANY_ATTEMPTS } from "@/lib/rate-limit";
 import {
   addOrderTokenToMap,
   deriveVerifiedOrderProof,
@@ -14,6 +15,7 @@ import {
   parseOrderTokensCookie,
   validateOrderLookupInput,
 } from "./access";
+import { allowOrderLookup } from "./lookup-limit";
 
 export type VerifyOrderState = {
   error?: string;
@@ -68,6 +70,7 @@ export async function verifyOrderOwnershipAction(
         : validated.error,
     };
   }
+  if (!(await allowOrderLookup(validated))) return { error: TOO_MANY_ATTEMPTS };
 
   const [orderRow] = await db
     .select({
@@ -111,6 +114,12 @@ export async function lookupOrderByNumberAction(
         orderNumber: rawOrderNumber,
         customerEmail: rawEmail,
       },
+    };
+  }
+  if (!(await allowOrderLookup(validated))) {
+    return {
+      error: TOO_MANY_ATTEMPTS,
+      values: { orderNumber: rawOrderNumber, customerEmail: rawEmail },
     };
   }
 

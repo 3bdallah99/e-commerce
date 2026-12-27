@@ -10,6 +10,7 @@ import {
   ClockTimerIcon,
   ShieldCheckIcon,
 } from "@/features/catalog/icons";
+import { OrderAnswers } from "@/features/orders/order-answers";
 import {
   formatOrderArabicDate,
   getFulfillmentStatusInfo,
@@ -267,7 +268,7 @@ export async function AdminDashboardView({
               [
                 { key: "all", label: "كل الطلبات" },
                 { key: "unfulfilled", label: "تحتاج تنفيذ" },
-                { key: "topups", label: "شحن عملات (Player ID)" },
+                { key: "topups", label: "شحن عملات" },
                 { key: "rentals", label: "تأجير حسابات" },
               ] as const
             ).map((f) => (
@@ -409,20 +410,25 @@ export async function AdminDashboardView({
                           <span className="font-bold text-bone">
                             {formatMoney(item.lineTotalMinor, order.currency)}
                           </span>
+                          <div className="w-full">
+                            <OrderAnswers answers={item.answers} canCopy />
+                          </div>
                         </li>
                       ))}
                     </ul>
 
                     {/* Fulfillment & Player ID Workbench */}
-                    <AdminOrderFulfillmentForm
-                      orderId={order.id}
-                      initialFulfillmentStatus={order.fulfillmentStatus}
-                      initialPlayerAccountId={order.playerAccountId}
-                      initialFulfillmentNote={order.fulfillmentNote}
-                      initialRentalExpiresAt={order.rentalExpiresAt}
-                      hasTopup={order.hasTopup}
-                      hasRental={order.hasRental}
-                    />
+                    {order.status !== "cancelled" && (
+                      <AdminOrderFulfillmentForm
+                        orderId={order.id}
+                        orderStatus={order.status}
+                        initialFulfillmentStatus={order.fulfillmentStatus}
+                        initialFulfillmentNote={order.fulfillmentNote}
+                        initialRentalExpiresAt={order.rentalExpiresAt}
+                        hasTopup={order.hasTopup}
+                        hasRental={order.hasRental}
+                      />
+                    )}
 
                     {order.status === "pending_payment" && (
                       <div className="flex justify-end">

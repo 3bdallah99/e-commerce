@@ -1,34 +1,31 @@
 import { randomBytes } from "node:crypto";
-import {
-  appendFileSync,
-  copyFileSync,
-  existsSync,
-  readFileSync,
-} from "node:fs";
+import { copyFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
 
 if (!existsSync(".env")) {
   copyFileSync(".env.example", ".env");
   console.log("Created .env from .env.example");
 }
 
-const currentEnv = readFileSync(".env", "utf8");
-const additions = [];
+// Secrets are generated per computer, so none of them is in the repository.
+const defaults = {
+  BETTER_AUTH_SECRET: () => randomBytes(32).toString("hex"),
+  BETTER_AUTH_URL: () => "http://localhost:3000",
+  SEED_ADMIN_EMAIL: () => "admin@playvault.local",
+  SEED_ADMIN_PASSWORD: () => randomBytes(12).toString("base64url"),
+};
 
-if (!/^BETTER_AUTH_SECRET=/m.test(currentEnv)) {
-  additions.push(`BETTER_AUTH_SECRET=${randomBytes(32).toString("hex")}`);
-}
-if (!/^BETTER_AUTH_URL=/m.test(currentEnv)) {
-  additions.push("BETTER_AUTH_URL=http://localhost:3000");
-}
-if (!/^SEED_ADMIN_EMAIL=/m.test(currentEnv)) {
-  additions.push("SEED_ADMIN_EMAIL=admin@playvault.local");
-}
-if (!/^SEED_ADMIN_PASSWORD=/m.test(currentEnv)) {
-  additions.push("SEED_ADMIN_PASSWORD=PlayVaultAdmin2026!");
+const before = readFileSync(".env", "utf8");
+let env = before;
+
+for (const [name, makeValue] of Object.entries(defaults)) {
+  if (new RegExp(`^${name}=.+$`, "m").test(env)) continue;
+  const line = `${name}=${makeValue()}`;
+  const empty = new RegExp(`^${name}=[ \\t]*$`, "m");
+  if (empty.test(env)) env = env.replace(empty, line);
+  else env = `${env}${env.endsWith("\n") ? "" : "\n"}${line}\n`;
 }
 
-if (additions.length > 0) {
-  const prefix = currentEnv.endsWith("\n") ? "" : "\n";
-  appendFileSync(".env", `${prefix}${additions.join("\n")}\n`);
-  console.log("Updated .env with Better Auth configuration");
+if (env !== before) {
+  writeFileSync(".env", env);
+  console.log("Filled in the missing sign-in settings in .env");
 }

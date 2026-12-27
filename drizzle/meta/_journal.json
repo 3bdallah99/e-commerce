@@ -36,6 +36,20 @@
       "when": 1798373551877,
       "tag": "0004_accounts_and_admin_fulfillment",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798385183966,
+      "tag": "0005_rate_limits",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798385240654,
+      "tag": "0006_product_fields_and_order_answers",
+      "breakpoints": true
     }
   ]
 }

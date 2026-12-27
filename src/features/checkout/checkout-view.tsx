@@ -12,6 +12,7 @@ import {
   ClockTimerIcon,
   UserIcon,
 } from "@/features/catalog/icons";
+import { listProductFields } from "@/features/catalog/queries";
 import { getServerSession } from "@/lib/auth";
 import { formatMoney } from "@/lib/money";
 import { UiverseLoader } from "@/lib/uiverse-loader";
@@ -34,6 +35,16 @@ export async function CheckoutView() {
   if (cart.hasOutOfStockLines) {
     redirect("/cart");
   }
+
+  const fieldsByProduct = await listProductFields(
+    cart.lines.map((line) => line.product.id),
+  );
+  const checkoutLines = cart.lines.flatMap(({ product }) => {
+    const fields = fieldsByProduct.get(product.id);
+    return fields
+      ? [{ productId: product.id, name: product.name, fields }]
+      : [];
+  });
 
   const formattedTotal = formatMoney(cart.totalMinor, cart.currency);
 
@@ -120,8 +131,7 @@ export async function CheckoutView() {
           )}
 
           <CheckoutForm
-            requiresPlayerAccount={cart.requiresPlayerAccount}
-            hasRentalLines={cart.hasRentalLines}
+            lines={checkoutLines}
             formattedTotal={formattedTotal}
             defaultCustomerName={session?.user.name ?? ""}
             defaultCustomerEmail={session?.user.email ?? ""}

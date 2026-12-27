@@ -6,14 +6,14 @@ export const ORDER_STATUS_CONFIG: Record<
     badge: "بانتظار تأكيد الدفع",
     title: "تم تسجيل طلبك وحجز الباقات بنجاح",
     detail:
-      "حُفظت العملة والأسعار وحُجز المخزون لطلبك. يتم التسليم الرقمي تلقائياً فور تأكيد عملية السداد عبر بوابة الدفع الإلكتروني.",
+      "حُفظت العملة والأسعار وحُجز المخزون لطلبك. نبدأ التسليم الرقمي بعد تأكيد عملية الدفع.",
     stampStyle: "bg-tag text-ink",
   },
   paid: {
     badge: "مؤكد ومدفوع",
     title: "تم تأكيد الدفع — طلبك جاهز للتسليم الفوري",
     detail:
-      "تم التحقق من عملية الدفع بنجاح، وتُرسل الأكواد وتفاصيل التفعيل إلى بريدك الإلكتروني.",
+      "تم التحقق من عملية الدفع بنجاح، وستظهر الأكواد وتفاصيل التفعيل في هذه الصفحة.",
     stampStyle: "bg-ok text-ink",
   },
   cancelled: {
@@ -54,6 +54,18 @@ export const FULFILLMENT_STATUS_CONFIG: Record<
     stampStyle: "bg-hot text-bone",
   },
 };
+
+/**
+ * The delivery statuses an admin may set. Nothing is delivered before payment
+ * is confirmed, and a cancelled order can no longer change.
+ */
+export function allowedFulfillmentStatuses(
+  orderStatus: string,
+): readonly FulfillmentStatusKey[] {
+  if (orderStatus === "paid") return FULFILLMENT_STATUS_KEYS;
+  if (orderStatus === "pending_payment") return ["pending", "issue"];
+  return [];
+}
 
 export function isFulfillmentStatus(
   value: string,

@@ -138,7 +138,7 @@ export function HeroSpotlight({ items }: { items: SpotlightItem[] }) {
         {/* Picker: swipe strip on mobile, stacked tickets on desktop */}
         <div className="no-scrollbar -mx-3.5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-3.5 pt-2 pb-3 sm:-mx-6 sm:px-6 lg:col-span-4 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pt-0 lg:pb-0">
           <p className="hidden font-display text-xl text-tag lg:block">
-            على الحيطان اليوم
+            عروض اليوم المميزة
           </p>
           {items.map((item, idx) => {
             const selected = idx === activeIndex;

@@ -153,7 +153,7 @@ export function StoreHeader() {
 
         <div className="stitch-b relative bg-ink/95 backdrop-blur">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-2.5 px-3.5 py-2.5 sm:gap-4 sm:px-6 lg:px-8">
-            <div className="flex min-w-0 items-center gap-2.5 lg:gap-8">
+            <div className="flex min-w-0 items-center gap-2.5">
               <Suspense fallback={<MobileMenuDrawer />}>
                 <MobileDrawerStream />
               </Suspense>
@@ -165,33 +165,6 @@ export function StoreHeader() {
               >
                 <BrandLogo />
               </Link>
-
-              <nav
-                aria-label="أقسام المتجر"
-                className="hidden items-center gap-1 lg:flex"
-              >
-                <Link
-                  href="/#catalog"
-                  className="rounded-md px-3 py-1.5 font-display text-lg text-bone transition-colors hover:text-lilac"
-                >
-                  <span className="marker">المتجر</span>
-                </Link>
-                {SERVICE_TYPES.map((service) => (
-                  <Link
-                    key={service}
-                    href={`/?service=${service}#catalog`}
-                    className="rounded-md px-3 py-1.5 font-display text-lg text-bone/75 transition-colors hover:text-lilac"
-                  >
-                    {SERVICE_LABELS[service]}
-                  </Link>
-                ))}
-                <Link
-                  href="/orders"
-                  className="rounded-md px-3 py-1.5 font-display text-lg text-tag transition-colors hover:text-lilac"
-                >
-                  متابعة طلب
-                </Link>
-              </nav>
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
@@ -217,6 +190,33 @@ export function StoreHeader() {
               </Suspense>
             </div>
           </div>
+
+          <nav
+            aria-label="أقسام المتجر"
+            className="mx-auto hidden max-w-7xl items-center gap-1 px-5 pb-2 lg:flex"
+          >
+            <Link
+              href="/#catalog"
+              className="rounded-md px-3 py-1 font-display text-lg text-bone transition-colors hover:text-lilac"
+            >
+              <span className="marker">المتجر</span>
+            </Link>
+            {SERVICE_TYPES.map((service) => (
+              <Link
+                key={service}
+                href={`/?service=${service}#catalog`}
+                className="rounded-md px-3 py-1 font-display text-lg text-bone/75 transition-colors hover:text-lilac"
+              >
+                {SERVICE_LABELS[service]}
+              </Link>
+            ))}
+            <Link
+              href="/orders"
+              className="rounded-md px-3 py-1 font-display text-lg text-tag transition-colors hover:text-lilac"
+            >
+              متابعة طلب
+            </Link>
+          </nav>
         </div>
       </header>
 

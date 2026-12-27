@@ -2,12 +2,22 @@
 
 import { and, eq, isNull } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { orders } from "@/db/schema";
-import { validateOrderLookupInput } from "@/features/orders/access";
+import {
+  ORDER_TOKENS_COOKIE,
+  validateOrderLookupInput,
+} from "@/features/orders/access";
+import { allowOrderLookup } from "@/features/orders/lookup-limit";
 import { auth, getServerSession, isAdminRole } from "@/lib/auth";
+import {
+  allowAttempt,
+  clearAttempts,
+  getClientIp,
+  TOO_MANY_ATTEMPTS,
+} from "@/lib/rate-limit";
 import { validateSignInInput, validateSignUpInput } from "./validation";
 
 export type SignInActionState = {
@@ -76,6 +86,12 @@ export async function signInAction(
     };
   }
 
+  const allowed = await allowAttempt([
+    { name: "sign-in:email", subject: parsed.email, max: 10 },
+    { name: "sign-in:ip", subject: await getClientIp(), max: 50 },
+  ]);
+  if (!allowed) return { error: TOO_MANY_ATTEMPTS, email: parsed.email };
+
   let destination = parsed.nextPath;
 
   try {
@@ -100,6 +116,7 @@ export async function signInAction(
     };
   }
 
+  await clearAttempts("sign-in:email", parsed.email);
   redirect(destination);
 }
 
@@ -121,6 +138,16 @@ export async function signUpAction(
     return {
       fieldErrors: parsed.fieldErrors,
       values: { name: rawName, email: rawEmail },
+    };
+  }
+
+  const allowed = await allowAttempt([
+    { name: "sign-up:ip", subject: await getClientIp(), max: 20 },
+  ]);
+  if (!allowed) {
+    return {
+      formError: TOO_MANY_ATTEMPTS,
+      values: { name: parsed.name, email: parsed.email },
     };
   }
 
@@ -151,6 +178,8 @@ export async function signOutAction() {
   } catch {
     // Ignore already-expired session errors on sign-out.
   }
+  // Otherwise the next person on this device could still open the orders.
+  (await cookies()).delete(ORDER_TOKENS_COOKIE);
   redirect("/");
 }
 
@@ -172,6 +201,9 @@ export async function claimGuestOrderAction(
   );
   if (!validated.ok) {
     return { ok: false, message: validated.error };
+  }
+  if (!(await allowOrderLookup(validated))) {
+    return { ok: false, message: TOO_MANY_ATTEMPTS };
   }
 
   const [orderRow] = await db

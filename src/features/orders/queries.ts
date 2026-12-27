@@ -1,7 +1,7 @@
 import { asc, desc, eq, inArray, or } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db } from "@/db";
-import { orderItems, orders } from "@/db/schema";
+import { type OrderAnswer, orderItems, orders } from "@/db/schema";
 import { isValidUuid } from "@/features/cart/cart-cookie";
 import { getServerSession, isAdminRole } from "@/lib/auth";
 import { BASE_CURRENCY, CURRENCIES, type Currency } from "@/lib/money";
@@ -28,7 +28,6 @@ export type LoadedOrder = {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
-  playerAccountId: string;
   customerNotes: string;
   currency: Currency;
   subtotalMinor: number;
@@ -43,6 +42,7 @@ export type LoadedOrder = {
     deliveryLabel: string;
     rentalDuration: string | null;
     imageUrl: string | null;
+    answers: OrderAnswer[];
     quantity: number;
     unitPriceMinor: number;
     lineTotalMinor: number;
@@ -97,6 +97,7 @@ export async function getOrderForViewer(
       deliveryLabel: orderItems.deliveryLabel,
       rentalDuration: orderItems.rentalDuration,
       imageUrl: orderItems.imageUrl,
+      answers: orderItems.answers,
       quantity: orderItems.quantity,
       unitPriceMinor: orderItems.unitPriceMinor,
       lineTotalMinor: orderItems.lineTotalMinor,
@@ -118,7 +119,6 @@ export async function getOrderForViewer(
       customerName: orderRow.customerName,
       customerEmail: orderRow.customerEmail,
       customerPhone: orderRow.customerPhone,
-      playerAccountId: orderRow.playerAccountId,
       customerNotes: orderRow.customerNotes,
       currency: toSavedCurrency(orderRow.currency),
       subtotalMinor: orderRow.subtotalMinor,

@@ -2,7 +2,6 @@ export type CheckoutInputFields = {
   customerName: string;
   customerEmail: string;
   customerPhone: string;
-  playerAccountId: string;
   customerNotes: string;
 };
 
@@ -25,7 +24,6 @@ const PHONE_REGEX = /^[+0-9][0-9\s()-]{6,19}$/;
 /** Validates all untrusted checkout form inputs on the server. */
 export function validateCheckoutInput(
   raw: Partial<Record<keyof CheckoutInputFields, unknown>>,
-  options: { requiresPlayerAccount: boolean },
 ): CheckoutValidationResult {
   const values: CheckoutInputFields = {
     customerName: String(raw.customerName ?? "")
@@ -38,9 +36,6 @@ export function validateCheckoutInput(
     customerPhone: String(raw.customerPhone ?? "")
       .trim()
       .slice(0, 24),
-    playerAccountId: String(raw.playerAccountId ?? "")
-      .trim()
-      .slice(0, 80),
     customerNotes: String(raw.customerNotes ?? "")
       .trim()
       .slice(0, 400),
@@ -60,11 +55,6 @@ export function validateCheckoutInput(
   if (values.customerPhone && !PHONE_REGEX.test(values.customerPhone)) {
     fieldErrors.customerPhone =
       "يرجى إدخال رقم هاتف صحيح بالأرقام أو ترك الحقل فارغاً.";
-  }
-
-  if (options.requiresPlayerAccount && values.playerAccountId.length < 2) {
-    fieldErrors.playerAccountId =
-      "يرجى إدخال معرّف حسابك في اللعبة لإتمام شحن العملات فوراً.";
   }
 
   if (Object.keys(fieldErrors).length > 0) {
