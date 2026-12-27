@@ -23,6 +23,7 @@
 
 ## Products
 
+- **No sizes or colours.** Each product has one price and one stock count.
 - **Fields:** the admin chooses what each product asks the customer for, such as a player ID: short text, long text, a number, or a choice from a list, required or optional.
 - **Filled in at checkout,** once per product in the cart, whatever the quantity. Every product has its own answers, so one order can top up two different games.
 - **Saved on the order line with the field's label,** so changing a product's fields does not alter old orders.
