@@ -10,10 +10,14 @@ export function CheckoutForm({
   requiresPlayerAccount,
   hasRentalLines,
   formattedTotal,
+  defaultCustomerName = "",
+  defaultCustomerEmail = "",
 }: {
   requiresPlayerAccount: boolean;
   hasRentalLines: boolean;
   formattedTotal: string;
+  defaultCustomerName?: string;
+  defaultCustomerEmail?: string;
 }) {
   const [state, formAction, isPending] = useActionState(
     placeOrderAction,
@@ -60,7 +64,7 @@ export function CheckoutForm({
               type="text"
               required
               autoComplete="name"
-              defaultValue={state.values?.customerName ?? ""}
+              defaultValue={state.values?.customerName ?? defaultCustomerName}
               placeholder="مثال: عبد الله محمد"
               className="field min-h-12 w-full px-4 py-2.5 text-base sm:text-sm"
             />
@@ -85,7 +89,7 @@ export function CheckoutForm({
               dir="ltr"
               required
               autoComplete="email"
-              defaultValue={state.values?.customerEmail ?? ""}
+              defaultValue={state.values?.customerEmail ?? defaultCustomerEmail}
               placeholder="player@example.com"
               className="field min-h-12 w-full px-4 py-2.5 text-start text-base sm:text-sm"
             />
@@ -159,7 +163,7 @@ export function CheckoutForm({
             dir="ltr"
             required={requiresPlayerAccount}
             defaultValue={state.values?.playerAccountId ?? ""}
-            placeholder="Epic ID / PSN ID / Gamertag / MLBB: User ID (Zone ID)"
+            placeholder="Epic ID / PUBG ID / MLBB: User ID (Zone ID) / PSN ID"
             className="field min-h-12 w-full px-4 py-2.5 text-start text-base sm:text-sm"
           />
           {state.fieldErrors?.playerAccountId && (

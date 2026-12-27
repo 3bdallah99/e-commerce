@@ -24,8 +24,51 @@ export const ORDER_STATUS_CONFIG: Record<
   },
 };
 
+export const FULFILLMENT_STATUS_KEYS = [
+  "pending",
+  "processing",
+  "fulfilled",
+  "issue",
+] as const;
+
+export type FulfillmentStatusKey = (typeof FULFILLMENT_STATUS_KEYS)[number];
+
+export const FULFILLMENT_STATUS_CONFIG: Record<
+  FulfillmentStatusKey,
+  { badge: string; stampStyle: string }
+> = {
+  pending: {
+    badge: "بانتظار التنفيذ",
+    stampStyle: "bg-ink-3 text-bone",
+  },
+  processing: {
+    badge: "جارٍ الشحن والتجهيز",
+    stampStyle: "bg-lilac text-ink",
+  },
+  fulfilled: {
+    badge: "تم التسليم والتفعيل",
+    stampStyle: "bg-ok text-ink",
+  },
+  issue: {
+    badge: "يحتاج مراجعة المعرّف",
+    stampStyle: "bg-hot text-bone",
+  },
+};
+
+export function isFulfillmentStatus(
+  value: string,
+): value is FulfillmentStatusKey {
+  return (FULFILLMENT_STATUS_KEYS as readonly string[]).includes(value);
+}
+
 export function getOrderStatusInfo(status: string) {
   return ORDER_STATUS_CONFIG[status] ?? ORDER_STATUS_CONFIG.pending_payment;
+}
+
+export function getFulfillmentStatusInfo(status: string) {
+  return isFulfillmentStatus(status)
+    ? FULFILLMENT_STATUS_CONFIG[status]
+    : FULFILLMENT_STATUS_CONFIG.pending;
 }
 
 export function formatOrderArabicDate(date: Date) {

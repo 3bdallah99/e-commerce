@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 800" fill="none">
+  <title>شحن 660 شدة PUBG Mobile UC</title>
+  <defs>
+    <linearGradient id="bg660" x1="0" y1="0" x2="600" y2="800" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0f0a1c"/>
+      <stop offset="55%" stop-color="#1b1132"/>
+      <stop offset="100%" stop-color="#080610"/>
+    </linearGradient>
+    <radialGradient id="glow660" cx="50%" cy="48%" r="50%">
+      <stop offset="0%" stop-color="#fbbf24" stop-opacity="0.46"/>
+      <stop offset="50%" stop-color="#6d2fe0" stop-opacity="0.3"/>
+      <stop offset="100%" stop-color="#080610" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="ucFace" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="52%" stop-color="#f59e0b"/>
+      <stop offset="100%" stop-color="#b45309"/>
+    </linearGradient>
+    <symbol id="ucToken" viewBox="0 0 180 170">
+      <polygon points="45,20 135,20 172,88 135,156 45,156 8,88" fill="#78350f"/>
+      <polygon points="45,6 135,6 172,74 135,142 45,142 8,74" fill="url(#ucFace)" stroke="#fef9c3" stroke-width="4.5" stroke-linejoin="round"/>
+      <polygon points="58,26 122,26 148,74 122,122 58,122 32,74" fill="#78350f" fill-opacity="0.32" stroke="#fef08a" stroke-width="2.5"/>
+      <polygon points="75,46 105,46 120,74 105,102 75,102 60,74" fill="#fef9c3"/>
+    </symbol>
+    <symbol id="star660" viewBox="-10 -10 20 20">
+      <path d="M0 -10 L2 -2 L10 0 L2 2 L0 10 L-2 2 L-10 0 L-2 -2 Z" fill="#fef08a"/>
+    </symbol>
+  </defs>
+
+  <rect width="600" height="800" fill="url(#bg660)"/>
+  <rect width="600" height="800" fill="url(#glow660)"/>
+
+  <!-- Tactical radar rings -->
+  <circle cx="300" cy="400" r="220" stroke="#b69cff" stroke-opacity="0.16" stroke-width="2" stroke-dasharray="10 10"/>
+  <circle cx="300" cy="400" r="155" stroke="#ffd23f" stroke-opacity="0.22" stroke-width="2"/>
+
+  <!-- Trio of UC medallions -->
+  <use href="#ucToken" x="80" y="365" width="185" height="175" transform="rotate(-12 172 452)"/>
+  <use href="#ucToken" x="335" y="365" width="185" height="175" transform="rotate(12 427 452)"/>
+  <use href="#ucToken" x="180" y="215" width="240" height="226"/>
+
+  <!-- Sparks -->
+  <use href="#star660" x="145" y="180" width="30" height="30"/>
+  <use href="#star660" x="430" y="165" width="38" height="38"/>
+  <use href="#star660" x="290" y="575" width="32" height="32"/>
+
+  <path d="M34 56V34H56M566 56V34H544M34 744V766H56M566 744V766H544" stroke="#b69cff" stroke-opacity="0.7" stroke-width="3.5"/>
+</svg>

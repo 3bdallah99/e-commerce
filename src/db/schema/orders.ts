@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  index,
   integer,
   numeric,
   pgTable,
@@ -8,6 +9,7 @@ import {
   timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
+import { user } from "./accounts";
 import { products } from "./catalog";
 
 export const orders = pgTable(
@@ -15,8 +17,17 @@ export const orders = pgTable(
   {
     id: uuid().primaryKey().defaultRandom(),
     orderNumber: text("order_number").notNull().unique(),
-    /** Order lifecycle: pending_payment | paid | cancelled */
+    /** Linked authenticated customer account (null for guest orders). */
+    userId: text("user_id").references(() => user.id, { onDelete: "set null" }),
+    /** Order payment lifecycle: pending_payment | paid | cancelled */
     status: text().notNull().default("pending_payment"),
+    /** Digital delivery lifecycle: pending | processing | fulfilled | issue */
+    fulfillmentStatus: text("fulfillment_status").notNull().default("pending"),
+    /** Delivered code, rental credentials, or top-up confirmation shown to owner. */
+    fulfillmentNote: text("fulfillment_note").notNull().default(""),
+    /** End timestamp for active timed account rentals, if applicable. */
+    rentalExpiresAt: timestamp("rental_expires_at", { withTimezone: true }),
+    fulfilledAt: timestamp("fulfilled_at", { withTimezone: true }),
     customerName: text("customer_name").notNull(),
     customerEmail: text("customer_email").notNull(),
     customerPhone: text("customer_phone").notNull().default(""),
@@ -40,6 +51,7 @@ export const orders = pgTable(
       .defaultNow(),
   },
   (t) => [
+    index("orders_user_id_idx").on(t.userId),
     check("orders_exchange_rate_positive", sql`${t.exchangeRate} > 0`),
     check(
       "orders_subtotal_base_not_negative",

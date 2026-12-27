@@ -1,8 +1,9 @@
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq, inArray, or } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db } from "@/db";
 import { orderItems, orders } from "@/db/schema";
 import { isValidUuid } from "@/features/cart/cart-cookie";
+import { getServerSession, isAdminRole } from "@/lib/auth";
 import { BASE_CURRENCY, CURRENCIES, type Currency } from "@/lib/money";
 import {
   isAuthorizedForOrder,
@@ -20,6 +21,10 @@ export type LoadedOrder = {
   id: string;
   orderNumber: string;
   status: string;
+  fulfillmentStatus: string;
+  fulfillmentNote: string;
+  rentalExpiresAt: Date | null;
+  fulfilledAt: Date | null;
   customerName: string;
   customerEmail: string;
   customerPhone: string;
@@ -55,23 +60,30 @@ export async function getOrderForViewer(
   const orderId = rawOrderId.trim().toLowerCase();
   if (!isValidUuid(orderId)) return { kind: "not_found" };
 
-  const [orderRow] = await db
-    .select()
-    .from(orders)
-    .where(eq(orders.id, orderId))
-    .limit(1);
+  const [[orderRow], session, cookieStore] = await Promise.all([
+    db.select().from(orders).where(eq(orders.id, orderId)).limit(1),
+    getServerSession(),
+    cookies(),
+  ]);
 
   if (!orderRow) return { kind: "not_found" };
 
-  const cookieStore = await cookies();
+  const ownsViaAccount = Boolean(
+    session && orderRow.userId && orderRow.userId === session.user.id,
+  );
+  const ownsViaAdmin = Boolean(session && isAdminRole(session.user.role));
+
   const tokenMap = parseOrderTokensCookie(
     cookieStore.get(ORDER_TOKENS_COOKIE)?.value,
   );
   const candidateToken = tokenMap[orderId];
+  const ownsViaCookie = isAuthorizedForOrder(
+    candidateToken,
+    orderId,
+    orderRow.accessTokenHash,
+  );
 
-  if (
-    !isAuthorizedForOrder(candidateToken, orderId, orderRow.accessTokenHash)
-  ) {
+  if (!ownsViaAccount && !ownsViaAdmin && !ownsViaCookie) {
     return { kind: "verify_required", orderId };
   }
 
@@ -99,6 +111,10 @@ export async function getOrderForViewer(
       id: orderRow.id,
       orderNumber: orderRow.orderNumber,
       status: orderRow.status,
+      fulfillmentStatus: orderRow.fulfillmentStatus,
+      fulfillmentNote: orderRow.fulfillmentNote,
+      rentalExpiresAt: orderRow.rentalExpiresAt,
+      fulfilledAt: orderRow.fulfilledAt,
       customerName: orderRow.customerName,
       customerEmail: orderRow.customerEmail,
       customerPhone: orderRow.customerPhone,
@@ -117,6 +133,8 @@ export type AuthorizedOrderSummary = {
   id: string;
   orderNumber: string;
   status: string;
+  fulfillmentStatus: string;
+  rentalExpiresAt: Date | null;
   currency: Currency;
   totalMinor: number;
   createdAt: Date;
@@ -130,37 +148,18 @@ export type AuthorizedOrderSummary = {
   }>;
 };
 
-export async function listAuthorizedOrdersForViewer(): Promise<
-  AuthorizedOrderSummary[]
-> {
-  const cookieStore = await cookies();
-  const tokenMap = parseOrderTokensCookie(
-    cookieStore.get(ORDER_TOKENS_COOKIE)?.value,
-  );
-  const candidateIds = Object.keys(tokenMap).filter(isValidUuid);
-  if (candidateIds.length === 0) return [];
-
-  const rows = await db
-    .select({
-      id: orders.id,
-      orderNumber: orders.orderNumber,
-      status: orders.status,
-      currency: orders.currency,
-      totalMinor: orders.totalMinor,
-      createdAt: orders.createdAt,
-      accessTokenHash: orders.accessTokenHash,
-    })
-    .from(orders)
-    .where(inArray(orders.id, candidateIds))
-    .orderBy(desc(orders.createdAt));
-
-  const authorizedRows = rows.filter((row) =>
-    isAuthorizedForOrder(
-      tokenMap[row.id.toLowerCase()],
-      row.id,
-      row.accessTokenHash,
-    ),
-  );
+async function hydrateOrderSummaries(
+  authorizedRows: Array<{
+    id: string;
+    orderNumber: string;
+    status: string;
+    fulfillmentStatus: string;
+    rentalExpiresAt: Date | null;
+    currency: string;
+    totalMinor: number;
+    createdAt: Date;
+  }>,
+): Promise<AuthorizedOrderSummary[]> {
   if (authorizedRows.length === 0) return [];
 
   const authorizedIds = authorizedRows.map((row) => row.id);
@@ -191,6 +190,8 @@ export async function listAuthorizedOrdersForViewer(): Promise<
       id: row.id,
       orderNumber: row.orderNumber,
       status: row.status,
+      fulfillmentStatus: row.fulfillmentStatus,
+      rentalExpiresAt: row.rentalExpiresAt,
       currency: toSavedCurrency(row.currency),
       totalMinor: row.totalMinor,
       createdAt: row.createdAt,
@@ -198,4 +199,77 @@ export async function listAuthorizedOrdersForViewer(): Promise<
       previewItems: orderLines.slice(0, 3),
     };
   });
+}
+
+export async function listOrdersForAccount(
+  userId: string,
+): Promise<AuthorizedOrderSummary[]> {
+  const rows = await db
+    .select({
+      id: orders.id,
+      orderNumber: orders.orderNumber,
+      status: orders.status,
+      fulfillmentStatus: orders.fulfillmentStatus,
+      rentalExpiresAt: orders.rentalExpiresAt,
+      currency: orders.currency,
+      totalMinor: orders.totalMinor,
+      createdAt: orders.createdAt,
+    })
+    .from(orders)
+    .where(eq(orders.userId, userId))
+    .orderBy(desc(orders.createdAt));
+
+  return hydrateOrderSummaries(rows);
+}
+
+export async function listAuthorizedOrdersForViewer(): Promise<
+  AuthorizedOrderSummary[]
+> {
+  const [cookieStore, session] = await Promise.all([
+    cookies(),
+    getServerSession(),
+  ]);
+  const tokenMap = parseOrderTokensCookie(
+    cookieStore.get(ORDER_TOKENS_COOKIE)?.value,
+  );
+  const candidateIds = Object.keys(tokenMap).filter(isValidUuid);
+  const userId = session?.user.id;
+
+  if (candidateIds.length === 0 && !userId) return [];
+
+  const condition =
+    candidateIds.length > 0 && userId
+      ? or(inArray(orders.id, candidateIds), eq(orders.userId, userId))
+      : userId
+        ? eq(orders.userId, userId)
+        : inArray(orders.id, candidateIds);
+
+  const rows = await db
+    .select({
+      id: orders.id,
+      userId: orders.userId,
+      orderNumber: orders.orderNumber,
+      status: orders.status,
+      fulfillmentStatus: orders.fulfillmentStatus,
+      rentalExpiresAt: orders.rentalExpiresAt,
+      currency: orders.currency,
+      totalMinor: orders.totalMinor,
+      createdAt: orders.createdAt,
+      accessTokenHash: orders.accessTokenHash,
+    })
+    .from(orders)
+    .where(condition)
+    .orderBy(desc(orders.createdAt));
+
+  const authorizedRows = rows.filter(
+    (row) =>
+      Boolean(userId && row.userId === userId) ||
+      isAuthorizedForOrder(
+        tokenMap[row.id.toLowerCase()],
+        row.id,
+        row.accessTokenHash,
+      ),
+  );
+
+  return hydrateOrderSummaries(authorizedRows);
 }

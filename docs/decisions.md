@@ -9,6 +9,7 @@
 | Styling | Tailwind CSS 4 | Styles sit beside the markup, which is easy for agents to change and people to review. |
 | Database | PostgreSQL 18 | Reliable transactions for orders, stock and payments. |
 | Database access | Drizzle | Typed, close to SQL, and migrations are plain SQL that people can review. |
+| Authentication | Better Auth | Self-hosted email/password sessions in PostgreSQL via Drizzle for customer order history and role-gated admins. |
 | Tests | Vitest | Fast enough to run on every change. |
 | Formatting and lint | Biome | One tool and one style, so agents don't create formatting noise. |
 | Checks | GitHub Actions | Every pull request gets the same checks, whichever agent wrote it. |
@@ -26,7 +27,6 @@ Arabic only, right to left, with the Cairo font and 0-9 digits. Texts are writte
 
 ## Add when a feature needs it
 
-- **Better Auth** for customer and admin accounts
 - **Zod** for validating forms and callbacks
 - **Playwright** for a full browser test of checkout, before taking real payments
 

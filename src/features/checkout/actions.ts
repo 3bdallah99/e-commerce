@@ -16,6 +16,7 @@ import {
   parseOrderTokensCookie,
 } from "@/features/orders/access";
 import { getVisitorPricing } from "@/features/pricing/visitor-pricing";
+import { getServerSession } from "@/lib/auth";
 import { convertFromBase } from "@/lib/money";
 import {
   type CheckoutFieldErrors,
@@ -52,7 +53,7 @@ export async function placeOrderAction(
   }
 
   const productIds = entries.map((e) => e.productId);
-  const [activeRows, pricing] = await Promise.all([
+  const [activeRows, pricing, session] = await Promise.all([
     db
       .select({
         id: products.id,
@@ -61,6 +62,7 @@ export async function placeOrderAction(
       .from(products)
       .where(and(eq(products.active, true), inArray(products.id, productIds))),
     getVisitorPricing(),
+    getServerSession(),
   ]);
 
   if (activeRows.length !== entries.length) {
@@ -178,6 +180,7 @@ export async function placeOrderAction(
         .insert(orders)
         .values({
           orderNumber,
+          userId: session?.user.id ?? null,
           // Never mark paid on creation; payment must be server-verified with XPay.
           status: "pending_payment",
           customerName: validation.data.customerName,

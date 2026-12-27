@@ -16,7 +16,11 @@ import { formatMoney } from "@/lib/money";
 import { UiverseLoader } from "@/lib/uiverse-loader";
 import { OrderVerifyForm } from "./order-verify-form";
 import { getOrderForViewer } from "./queries";
-import { formatOrderArabicDate, getOrderStatusInfo } from "./status";
+import {
+  formatOrderArabicDate,
+  getFulfillmentStatusInfo,
+  getOrderStatusInfo,
+} from "./status";
 
 export function OrderSkeleton() {
   return <UiverseLoader label="جارٍ تحميل تفاصيل الطلب…" />;
@@ -38,6 +42,11 @@ export async function OrderView({
 
   const { order } = result;
   const statusInfo = getOrderStatusInfo(order.status);
+  const fulfillmentInfo = getFulfillmentStatusInfo(order.fulfillmentStatus);
+  const showFulfillmentCard =
+    Boolean(order.fulfillmentNote) ||
+    Boolean(order.rentalExpiresAt) ||
+    order.fulfillmentStatus !== "pending";
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 px-3.5 py-6 sm:space-y-8 sm:px-6 sm:py-10 lg:px-8">
@@ -51,6 +60,12 @@ export async function OrderView({
               >
                 <CheckCircleIcon className="h-3.5 w-3.5" />
                 <span>{statusInfo.badge}</span>
+              </span>
+
+              <span
+                className={`stamp inline-flex items-center gap-1.5 px-3 py-0.5 text-xs ${fulfillmentInfo.stampStyle}`}
+              >
+                <span>{fulfillmentInfo.badge}</span>
               </span>
 
               <span className="rounded-lg border-2 border-bone/20 bg-ink px-3 py-1 text-xs text-bone/75">
@@ -79,6 +94,44 @@ export async function OrderView({
           </div>
         </div>
       </section>
+
+      {showFulfillmentCard && (
+        <section className="panel panel-raised space-y-3.5 border-lilac/45 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <h2 className="font-display text-2xl text-tag">
+              بطاقة التسليم والتفعيل الرقمي
+            </h2>
+            <span
+              className={`stamp px-3 py-0.5 text-xs ${fulfillmentInfo.stampStyle}`}
+            >
+              {fulfillmentInfo.badge}
+            </span>
+          </div>
+
+          {order.fulfillmentNote ? (
+            <div className="rounded-xl border-2 border-bone/20 bg-ink p-4 text-sm leading-relaxed text-bone">
+              <p className="whitespace-pre-wrap">
+                <BidiText text={order.fulfillmentNote} />
+              </p>
+            </div>
+          ) : (
+            <p className="text-xs text-bone/70">
+              يعمل فريق التفعيل حالياً على شحن المعرّف أو تجهيز بيانات الحساب
+              الرقمي لهذا الطلب.
+            </p>
+          )}
+
+          {order.rentalExpiresAt && (
+            <p className="inline-flex items-center gap-2 rounded-lg border border-tag/45 bg-tag/15 px-3 py-1.5 text-xs font-bold text-tag">
+              <ClockTimerIcon className="h-4 w-4" />
+              <span>
+                ينتهي إيجار الحساب في:{" "}
+                {formatOrderArabicDate(order.rentalExpiresAt)}
+              </span>
+            </p>
+          )}
+        </section>
+      )}
 
       <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
         {/* Snapshotted Order Items (7 cols) */}

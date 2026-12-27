@@ -7,7 +7,12 @@ import {
   getServiceBadgeStyle,
 } from "@/features/catalog/categories";
 import { ExchangeRateNotice } from "@/features/catalog/exchange-rate-notice";
-import { ArrowBackIcon, ClockTimerIcon } from "@/features/catalog/icons";
+import {
+  ArrowBackIcon,
+  ClockTimerIcon,
+  UserIcon,
+} from "@/features/catalog/icons";
+import { getServerSession } from "@/lib/auth";
 import { formatMoney } from "@/lib/money";
 import { UiverseLoader } from "@/lib/uiverse-loader";
 import { CheckoutForm } from "./checkout-form";
@@ -17,7 +22,10 @@ export function CheckoutSkeleton() {
 }
 
 export async function CheckoutView() {
-  const cart = await loadServerCart();
+  const [cart, session] = await Promise.all([
+    loadServerCart(),
+    getServerSession(),
+  ]);
 
   if (cart.lines.length === 0 || cart.totalUnits === 0) {
     redirect("/cart");
@@ -79,11 +87,44 @@ export async function CheckoutView() {
 
       <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
         {/* Form Column (7 cols) */}
-        <div className="lg:col-span-7">
+        <div className="space-y-4 lg:col-span-7">
+          {session ? (
+            <div className="panel flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-bone/80">
+              <span className="flex items-center gap-2">
+                <UserIcon className="h-4 w-4 shrink-0 text-ok" />
+                <span>
+                  تطلب الآن بحسابك{" "}
+                  <strong className="text-bone">{session.user.name}</strong> —
+                  سيُحفظ الطلب تلقائياً عبر جميع أجهزتك.
+                </span>
+              </span>
+              <Link
+                href="/account"
+                className="font-bold text-lilac hover:text-tag"
+              >
+                حسابي
+              </Link>
+            </div>
+          ) : (
+            <div className="panel flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-bone/75">
+              <span>
+                لديك حساب في بلاي فولت؟ احفظ طلبك للوصول إليه من أي جهاز.
+              </span>
+              <Link
+                href="/sign-in?next=/checkout"
+                className="font-bold text-tag underline decoration-2 underline-offset-4 hover:text-lilac"
+              >
+                تسجيل الدخول
+              </Link>
+            </div>
+          )}
+
           <CheckoutForm
             requiresPlayerAccount={cart.requiresPlayerAccount}
             hasRentalLines={cart.hasRentalLines}
             formattedTotal={formattedTotal}
+            defaultCustomerName={session?.user.name ?? ""}
+            defaultCustomerEmail={session?.user.email ?? ""}
           />
         </div>
 

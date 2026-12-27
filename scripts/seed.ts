@@ -1,6 +1,7 @@
-import { inArray, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db, pool } from "@/db";
-import { products } from "@/db/schema";
+import { products, user } from "@/db/schema";
+import { auth } from "@/lib/auth";
 
 const RETIRED_SLUGS = [
   "canvas-tote",
@@ -16,6 +17,7 @@ const RETIRED_SLUGS = [
   "chronos-vr-neural-visor",
   "cyberpunk-2077-ultimate-edition",
   "steam-premier-account-rental-14d",
+  "call-of-duty-black-ops-6",
 ];
 
 const DIGITAL_CATALOG = [
@@ -88,20 +90,37 @@ const DIGITAL_CATALOG = [
     active: true,
   },
   {
-    slug: "call-of-duty-black-ops-6",
-    name: "لعبة Call of Duty: Black Ops 6 — النسخة الكاملة",
+    slug: "pubg-mobile-uc-3850",
+    name: "شحن 3850 شدة PUBG Mobile UC — باقة الرويال باس",
     description:
-      "خض أقوى معارك التصويب التنافسية والأطوار الجماعية وطور الزومبي الشهير مع النسخة الرقمية الكاملة الجاهزة للتفعيل والتحميل المباشر فور إتمام الطلب.",
-    serviceType: "game",
-    gameTitle: "Call of Duty",
-    platform: "PS5 / Xbox",
-    deliveryLabel: "مفتاح تفعيل رقمي فوري",
+      "اشحن حسابك في PUBG Mobile برصيد 3850 شدة UC رسمية وفورية عبر معرّف اللاعب فقط (Player ID) دون الحاجة لكلمة المرور، مثالية لفتح الرويال باس وصناديق الأسلحة النادرة.",
+    serviceType: "topup",
+    gameTitle: "PUBG Mobile",
+    platform: "Android / iOS",
+    deliveryLabel: "شحن فوري بمعرّف اللاعب (Player ID)",
     rentalDuration: null,
-    imageUrl: "/products/cod-black-ops.jpg",
-    bannerUrl: "/hero/cod-black-ops-hero.jpg",
+    imageUrl: "/products/pubg-uc-3850.svg",
+    bannerUrl: "/hero/pubg-uc-hero.svg",
     featured: true,
-    priceMinor: 24900,
-    stock: 22,
+    priceMinor: 18500,
+    stock: 45,
+    active: true,
+  },
+  {
+    slug: "pubg-mobile-uc-660",
+    name: "شحن 660 شدة PUBG Mobile UC",
+    description:
+      "باقة شحن سريعة برصيد 660 شدة UC في PUBG Mobile تُشحن رسمياً إلى معرّف اللاعب (Player ID) خلال دقائق.",
+    serviceType: "topup",
+    gameTitle: "PUBG Mobile",
+    platform: "Android / iOS",
+    deliveryLabel: "شحن فوري بمعرّف اللاعب (Player ID)",
+    rentalDuration: null,
+    imageUrl: "/products/pubg-uc-660.svg",
+    bannerUrl: null,
+    featured: false,
+    priceMinor: 3700,
+    stock: 90,
     active: true,
   },
   {
@@ -236,4 +255,35 @@ await db
   });
 
 console.log("Sample products are in place");
+
+const adminEmail = (process.env.SEED_ADMIN_EMAIL || "admin@playvault.local")
+  .trim()
+  .toLowerCase();
+const adminPassword = process.env.SEED_ADMIN_PASSWORD || "PlayVaultAdmin2026!";
+
+if (adminEmail && adminPassword.length >= 8) {
+  const [existingAdmin] = await db
+    .select({ id: user.id, role: user.role })
+    .from(user)
+    .where(eq(user.email, adminEmail))
+    .limit(1);
+
+  if (!existingAdmin) {
+    await auth.api.signUpEmail({
+      body: {
+        name: "مدير بلاي فولت",
+        email: adminEmail,
+        password: adminPassword,
+      },
+    });
+  }
+
+  await db
+    .update(user)
+    .set({ role: "admin" })
+    .where(eq(user.email, adminEmail));
+
+  console.log(`Admin account ready: ${adminEmail}`);
+}
+
 await pool.end();

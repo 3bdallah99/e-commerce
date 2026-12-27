@@ -5,9 +5,16 @@ import { BrandLogo } from "@/features/brand/logo";
 import { Marquee } from "@/features/brand/marquee";
 import { getHeaderCartCount } from "@/features/cart/queries";
 import { getVisitorPricing } from "@/features/pricing/visitor-pricing";
+import { getServerSession, isAdminRole } from "@/lib/auth";
 import type { Currency } from "@/lib/money";
 import { SERVICE_LABELS, SERVICE_TYPES } from "./categories";
-import { GlobeCurrencyIcon, SearchIcon, ShoppingBagIcon } from "./icons";
+import {
+  GlobeCurrencyIcon,
+  SearchIcon,
+  ShieldCheckIcon,
+  ShoppingBagIcon,
+  UserIcon,
+} from "./icons";
 import { MobileBottomNav, MobileMenuDrawer } from "./mobile-nav";
 
 const CURRENCY_NAMES_AR: Record<Currency, string> = {
@@ -46,8 +53,58 @@ function CurrencyBadgeFallback() {
 
 async function MobileDrawerStream() {
   await connection();
-  const { currency } = await getVisitorPricing();
-  return <MobileMenuDrawer currencyLabel={CURRENCY_NAMES_AR[currency]} />;
+  const [{ currency }, session] = await Promise.all([
+    getVisitorPricing(),
+    getServerSession(),
+  ]);
+  return (
+    <MobileMenuDrawer
+      currencyLabel={CURRENCY_NAMES_AR[currency]}
+      accountHref={session ? "/account" : "/sign-in"}
+      accountLabel={session ? "حسابي وطلباتي" : "تسجيل الدخول / حساب جديد"}
+      isAdmin={Boolean(session && isAdminRole(session.user.role))}
+    />
+  );
+}
+
+async function HeaderAccountPill() {
+  const session = await getServerSession();
+  const isAdmin = Boolean(session && isAdminRole(session.user.role));
+
+  return (
+    <>
+      {isAdmin && (
+        <Link
+          href="/admin"
+          className="btn-ghost hidden min-h-10 border-tag/50 px-3 py-1.5 text-sm text-tag sm:inline-flex"
+        >
+          <ShieldCheckIcon className="h-4 w-4" />
+          <span>الإدارة</span>
+        </Link>
+      )}
+      <Link
+        href={session ? "/account" : "/sign-in"}
+        aria-label={session ? "حسابي" : "تسجيل الدخول"}
+        className="btn-ghost min-h-10 min-w-10 px-3 py-1.5 text-sm"
+      >
+        <UserIcon className="h-4 w-4" />
+        <span className="hidden md:inline">{session ? "حسابي" : "دخول"}</span>
+      </Link>
+    </>
+  );
+}
+
+function AccountPillFallback() {
+  return (
+    <Link
+      href="/account"
+      aria-label="حسابي"
+      className="btn-ghost min-h-10 min-w-10 px-3 py-1.5 text-sm"
+    >
+      <UserIcon className="h-4 w-4" />
+      <span className="hidden md:inline">حسابي</span>
+    </Link>
+  );
 }
 
 async function HeaderCartPill() {
@@ -149,6 +206,10 @@ export function StoreHeader() {
 
               <Suspense fallback={<CurrencyBadgeFallback />}>
                 <VisitorCurrencyBadge />
+              </Suspense>
+
+              <Suspense fallback={<AccountPillFallback />}>
+                <HeaderAccountPill />
               </Suspense>
 
               <Suspense fallback={<CartPillFallback />}>

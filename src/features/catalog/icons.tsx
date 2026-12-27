@@ -237,3 +237,23 @@ export function TrashIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function UserIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
+      <circle
+        cx="12"
+        cy="8.2"
+        r="3.7"
+        stroke="currentColor"
+        strokeWidth="1.9"
+      />
+      <path
+        d="M5 19.8C5.9 16.4 8.6 14.5 12 14.5C15.4 14.5 18.1 16.4 19 19.8"
+        stroke="currentColor"
+        strokeWidth="1.9"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}

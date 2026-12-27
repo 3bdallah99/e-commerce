@@ -1,6 +1,6 @@
 # PlayVault (`بلاي فولت`) Brand Guide
 
-PlayVault is an Arabic-first digital gaming storefront for instant game currency top-ups (Fortnite V-Bucks and Mobile Legends Diamonds), digital console game keys (PS5 and Xbox), timed account rentals, and console subscriptions.
+PlayVault is an Arabic-first digital gaming storefront for instant game currency top-ups (Fortnite V-Bucks, PUBG Mobile UC, and Mobile Legends Diamonds), digital console game keys (PS5 and Xbox), timed account rentals, and console subscriptions.
 
 ## 1. Visual Direction: Gamer-Street
 
@@ -65,8 +65,8 @@ The PlayVault mark is a **chipped Royal Purple ticket** outlined in bone (`#f4ee
 ## 6. Catalog Scope
 
 PlayVault focuses on **console and mobile digital gaming**:
-- **Currency Top-Ups (`topup`)**: Fortnite V-Bucks and Mobile Legends: Bang Bang Diamonds.
+- **Currency Top-Ups (`topup`)**: Fortnite V-Bucks, PUBG Mobile UC, and Mobile Legends: Bang Bang Diamonds.
 - **Digital Console Games (`game`)**: PS5 and Xbox full digital titles.
 - **Timed Account Rentals (`rental`)**: Curated console and cross-platform accounts with fixed rental durations.
 - **Subscriptions (`subscription`)**: Xbox Game Pass Ultimate and PlayStation Plus Extra.
-- **Exclusions**: Do not add Steam or PC-platform products or labels.
+- **Exclusions**: Do not add Steam, PC-platform products/labels, or Call of Duty titles.

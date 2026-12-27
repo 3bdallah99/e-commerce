@@ -11,13 +11,21 @@ import {
   GlobeCurrencyIcon,
   HomeIcon,
   SearchIcon,
+  ShieldCheckIcon,
   ShoppingBagIcon,
+  UserIcon,
 } from "./icons";
 
 export function MobileMenuDrawer({
   currencyLabel,
+  accountHref = "/sign-in",
+  accountLabel = "تسجيل الدخول / حساب جديد",
+  isAdmin = false,
 }: {
   currencyLabel?: string;
+  accountHref?: string;
+  accountLabel?: string;
+  isAdmin?: boolean;
 }) {
   const [open, setOpen] = useState(false);
 
@@ -93,6 +101,32 @@ export function MobileMenuDrawer({
               <span>متابعة الطلبات الرقمية</span>
               <span className="text-xs">تتبّع</span>
             </Link>
+
+            <Link
+              href={accountHref}
+              onClick={() => setOpen(false)}
+              className="chip min-h-12 justify-between border-lilac/45 px-4 py-2.5 text-base text-lilac"
+            >
+              <span className="flex items-center gap-2">
+                <UserIcon className="h-4 w-4" />
+                <span>{accountLabel}</span>
+              </span>
+              <span className="text-xs">الحساب</span>
+            </Link>
+
+            {isAdmin && (
+              <Link
+                href="/admin"
+                onClick={() => setOpen(false)}
+                className="chip min-h-12 justify-between border-ok/55 px-4 py-2.5 text-base text-ok"
+              >
+                <span className="flex items-center gap-2">
+                  <ShieldCheckIcon className="h-4 w-4" />
+                  <span>لوحة الإدارة والطلبات</span>
+                </span>
+                <span className="text-xs">إدارة</span>
+              </Link>
+            )}
           </nav>
 
           <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t-2 border-dashed border-bone/15 pt-3 text-xs">
