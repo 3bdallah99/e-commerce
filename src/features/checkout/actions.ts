@@ -7,7 +7,10 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { type OrderAnswer, orderItems, orders, products } from "@/db/schema";
 import { CART_COOKIE_NAME, parseCartCookie } from "@/features/cart/cart-cookie";
-import { checkAnswers } from "@/features/catalog/field-answers";
+import {
+  checkAnswers,
+  type ProductField,
+} from "@/features/catalog/field-answers";
 import { listProductFields } from "@/features/catalog/queries";
 import {
   addOrderTokenToMap,
@@ -38,6 +41,26 @@ class InsufficientStockError extends Error {
   constructor(public readonly productName?: string) {
     super("Insufficient stock");
   }
+}
+
+class InvalidAnswersError extends Error {
+  constructor(public readonly answerErrors: Record<string, string>) {
+    super("Invalid product field answers");
+  }
+}
+
+function collectProductAnswers(
+  fieldsByProduct: ReadonlyMap<string, ProductField[]>,
+  input: Record<string, unknown>,
+) {
+  const answersByProduct = new Map<string, OrderAnswer[]>();
+  const answerErrors: Record<string, string> = {};
+  for (const [productId, fields] of fieldsByProduct) {
+    const { answers, errors } = checkAnswers(fields, input);
+    answersByProduct.set(productId, answers);
+    Object.assign(answerErrors, errors);
+  }
+  return { answersByProduct, answerErrors };
 }
 
 const THIRTY_DAYS_SECONDS = 30 * 24 * 60 * 60;
@@ -82,13 +105,7 @@ export async function placeOrderAction(
   });
 
   const input = Object.fromEntries(formData);
-  const answersByProduct = new Map<string, OrderAnswer[]>();
-  const answerErrors: Record<string, string> = {};
-  for (const [productId, fields] of fieldsByProduct) {
-    const { answers, errors } = checkAnswers(fields, input);
-    answersByProduct.set(productId, answers);
-    Object.assign(answerErrors, errors);
-  }
+  const { answerErrors } = collectProductAnswers(fieldsByProduct, input);
 
   if (!validation.ok || Object.keys(answerErrors).length > 0) {
     // The admin may have changed the questions since the page was opened.
@@ -114,6 +131,17 @@ export async function placeOrderAction(
 
   try {
     createdOrderId = await db.transaction(async (tx) => {
+      // Re-check product fields inside the transaction in case an admin edited
+      // them between the initial validation and order creation.
+      const txFieldsByProduct = await listProductFields(productIds, tx);
+      const {
+        answersByProduct: txAnswersByProduct,
+        answerErrors: txAnswerErrors,
+      } = collectProductAnswers(txFieldsByProduct, input);
+      if (Object.keys(txAnswerErrors).length > 0) {
+        throw new InvalidAnswersError(txAnswerErrors);
+      }
+
       const snapshottedLines: Array<{
         productId: string;
         productSlug: string;
@@ -176,7 +204,7 @@ export async function placeOrderAction(
           deliveryLabel: decremented.deliveryLabel,
           rentalDuration: decremented.rentalDuration,
           imageUrl: decremented.imageUrl,
-          answers: answersByProduct.get(decremented.id) ?? [],
+          answers: txAnswersByProduct.get(decremented.id) ?? [],
           quantity: entry.quantity,
           unitBaseMinor,
           unitPriceMinor,
@@ -214,6 +242,14 @@ export async function placeOrderAction(
       return insertedOrder.id;
     });
   } catch (error) {
+    if (error instanceof InvalidAnswersError) {
+      revalidatePath("/checkout");
+      return {
+        formError: "يرجى مراجعة الحقول المطلوبة وتصحيح البيانات الموضحة أدناه.",
+        answerErrors: error.answerErrors,
+        values: validation.data,
+      };
+    }
     if (error instanceof InsufficientStockError) {
       return {
         formError:

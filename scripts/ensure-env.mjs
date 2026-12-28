@@ -18,7 +18,7 @@ const before = readFileSync(".env", "utf8");
 let env = before;
 
 for (const [name, makeValue] of Object.entries(defaults)) {
-  if (new RegExp(`^${name}=.+$`, "m").test(env)) continue;
+  if (new RegExp(`^${name}=[ \\t]*\\S`, "m").test(env)) continue;
   const line = `${name}=${makeValue()}`;
   const empty = new RegExp(`^${name}=[ \\t]*$`, "m");
   if (empty.test(env)) env = env.replace(empty, line);

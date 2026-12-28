@@ -10,7 +10,10 @@ import {
   ORDER_TOKENS_COOKIE,
   validateOrderLookupInput,
 } from "@/features/orders/access";
-import { allowOrderLookup } from "@/features/orders/lookup-limit";
+import {
+  allowOrderLookup,
+  refundOrderLookup,
+} from "@/features/orders/lookup-limit";
 import { auth, getServerSession, isAdminRole } from "@/lib/auth";
 import {
   allowAttempt,
@@ -87,8 +90,8 @@ export async function signInAction(
   }
 
   const allowed = await allowAttempt([
-    { name: "sign-in:email", subject: parsed.email, max: 10 },
     { name: "sign-in:ip", subject: await getClientIp(), max: 50 },
+    { name: "sign-in:email", subject: parsed.email, max: 10 },
   ]);
   if (!allowed) return { error: TOO_MANY_ATTEMPTS, email: parsed.email };
 
@@ -239,6 +242,8 @@ export async function claimGuestOrderAction(
       message: "هذا الطلب مرتبط بحساب آخر بالفعل.",
     };
   }
+
+  await refundOrderLookup(validated);
 
   await db
     .update(orders)

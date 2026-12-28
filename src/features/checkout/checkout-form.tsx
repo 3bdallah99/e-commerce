@@ -158,7 +158,7 @@ export function CheckoutForm({
         <div className="flex items-center gap-2.5">
           <span className="stamp bg-tag px-2.5 text-base text-ink">2</span>
           <h2 className="font-display text-xl text-bone sm:text-2xl">
-            بيانات التسليم لكل منتج
+            {lines.length > 0 ? "بيانات التسليم لكل منتج" : "ملاحظات الطلب"}
           </h2>
         </div>
 

@@ -176,7 +176,7 @@ export async function OrdersHubView() {
         </div>
 
         {/* Order Number + Email Lookup Form (5 cols) */}
-        <div className="lg:sticky lg:top-24 lg:col-span-5">
+        <div className="lg:sticky lg:top-40 lg:col-span-5">
           <OrderLookupForm />
         </div>
       </div>
