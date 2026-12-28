@@ -15,7 +15,7 @@ import {
   parseOrderTokensCookie,
   validateOrderLookupInput,
 } from "./access";
-import { allowOrderLookup } from "./lookup-limit";
+import { allowOrderLookup, refundOrderLookup } from "./lookup-limit";
 
 export type VerifyOrderState = {
   error?: string;
@@ -94,6 +94,7 @@ export async function verifyOrderOwnershipAction(
     };
   }
 
+  await refundOrderLookup(validated);
   await persistVerifiedOrderCookie(orderRow.id, orderRow.accessTokenHash);
   revalidatePath(`/orders/${orderRow.id}`);
   return {};
@@ -148,6 +149,7 @@ export async function lookupOrderByNumberAction(
     };
   }
 
+  await refundOrderLookup(validated);
   await persistVerifiedOrderCookie(orderRow.id, orderRow.accessTokenHash);
   redirect(`/orders/${orderRow.id}`);
 }

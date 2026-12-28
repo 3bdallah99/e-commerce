@@ -75,11 +75,12 @@ export async function listRelatedProducts(
 /** What customers fill in for each of these products, in the admin's order. */
 export async function listProductFields(
   productIds: readonly string[],
+  client: Pick<typeof db, "select"> = db,
 ): Promise<Map<string, ProductField[]>> {
   const byProduct = new Map<string, ProductField[]>();
   if (productIds.length === 0) return byProduct;
 
-  const rows = await db
+  const rows = await client
     .select()
     .from(productFields)
     .where(inArray(productFields.productId, [...productIds]))

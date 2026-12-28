@@ -234,7 +234,7 @@ export async function AccountView() {
         </section>
 
         {/* Claim Prior Guest Order Column (4 cols) */}
-        <aside className="lg:sticky lg:top-24 lg:col-span-4">
+        <aside className="lg:sticky lg:top-40 lg:col-span-4">
           <ClaimGuestOrderForm />
         </aside>
       </div>

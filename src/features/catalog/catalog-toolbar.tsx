@@ -54,7 +54,7 @@ export function CatalogToolbar({
               defaultValue={filters.q}
               placeholder="ابحث عن V-Bucks أو موبايل ليجندز أو حساب…"
               aria-label="ابحث في المتجر"
-              className="field min-h-11 w-full py-2.5 ps-10 pe-3.5 text-base sm:text-sm"
+              className="field min-h-11 w-full scroll-mt-32 py-2.5 ps-10 pe-3.5 text-base sm:text-sm lg:scroll-mt-48"
             />
           </div>
 

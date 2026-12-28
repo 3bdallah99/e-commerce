@@ -36,6 +36,7 @@ export function FieldControl({
       control = (
         <textarea
           {...shared}
+          dir="auto"
           rows={3}
           maxLength={MAX_LENGTH.long_text}
           className="field w-full px-4 py-2.5 text-base sm:text-sm"

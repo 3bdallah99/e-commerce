@@ -139,7 +139,7 @@ export async function CheckoutView() {
         </div>
 
         {/* Summary Column (5 cols) */}
-        <aside className="lg:sticky lg:top-24 lg:col-span-5">
+        <aside className="lg:sticky lg:top-40 lg:col-span-5">
           <div className="panel panel-raised tape-lilac space-y-5 p-5 sm:p-6">
             <div className="stitch-b flex items-center justify-between pb-4">
               <h2 className="font-display text-2xl text-bone">

@@ -60,6 +60,15 @@ export type ValidatedProductInput = {
   active: boolean;
 };
 
+function isSafePublicAssetPath(path: string): boolean {
+  return (
+    path.startsWith("/") &&
+    !path.startsWith("//") &&
+    !path.includes("\\") &&
+    !/\p{Cc}/u.test(path)
+  );
+}
+
 export type ProductValidationResult =
   { ok: true; data: ValidatedProductInput } | { ok: false; error: string };
 
@@ -147,8 +156,8 @@ export function validateAdminProductInput(raw: {
   }
 
   if (
-    (imageUrlRaw && !imageUrlRaw.startsWith("/")) ||
-    (bannerUrlRaw && !bannerUrlRaw.startsWith("/"))
+    (imageUrlRaw && !isSafePublicAssetPath(imageUrlRaw)) ||
+    (bannerUrlRaw && !isSafePublicAssetPath(bannerUrlRaw))
   ) {
     return {
       ok: false,
@@ -235,22 +244,30 @@ export function validateProductFields(
       return { ok: false, error: `نوع إجابة السؤال ${index + 1} غير صالح.` };
     }
 
-    const choices =
-      type === "select" && Array.isArray(options)
-        ? [...new Set(options.map((option) => String(option).trim()))].filter(
-            Boolean,
-          )
-        : [];
-    if (
-      type === "select" &&
-      (choices.length < 2 ||
+    let choices: string[] = [];
+    if (type === "select") {
+      if (
+        !Array.isArray(options) ||
+        options.some((option) => typeof option !== "string")
+      ) {
+        return {
+          ok: false,
+          error: `أضف من اختيارين إلى ${MAX_OPTIONS} اختياراً للسؤال ${index + 1}.`,
+        };
+      }
+      choices = [
+        ...new Set(options.map((option) => option.trim()).filter(Boolean)),
+      ];
+      if (
+        choices.length < 2 ||
         choices.length > MAX_OPTIONS ||
-        choices.some((choice) => choice.length > MAX_LABEL_LENGTH))
-    ) {
-      return {
-        ok: false,
-        error: `أضف من اختيارين إلى ${MAX_OPTIONS} اختياراً للسؤال ${index + 1}.`,
-      };
+        choices.some((choice) => choice.length > MAX_LABEL_LENGTH)
+      ) {
+        return {
+          ok: false,
+          error: `أضف من اختيارين إلى ${MAX_OPTIONS} اختياراً للسؤال ${index + 1}.`,
+        };
+      }
     }
 
     data.push({

@@ -287,7 +287,7 @@ export async function CartView() {
         </div>
 
         {/* Sticky Order Summary Dock (4 cols) */}
-        <aside className="lg:sticky lg:top-24 lg:col-span-4">
+        <aside className="lg:sticky lg:top-40 lg:col-span-4">
           <div className="panel panel-raised tape space-y-5 p-5 sm:p-6">
             <h2 className="font-display text-2xl text-bone">ملخص الطلب</h2>
 

@@ -70,6 +70,48 @@ describe("admin SAR minor-unit and stock validation", () => {
       active: true,
     });
     expect(badSlug.ok).toBe(false);
+
+    for (const unsafePath of [
+      "//evil.example/a.svg",
+      "/\\evil.example/a.svg",
+      "/\t/evil.example/a.svg",
+    ]) {
+      const badImage = validateAdminProductInput({
+        slug: "pubg-mobile-uc-1800",
+        name: "منتج تجريبي",
+        description: "",
+        serviceType: "topup",
+        gameTitle: "PUBG",
+        platform: "Android",
+        deliveryLabel: "شحن فوري",
+        rentalDuration: "",
+        imageUrl: unsafePath,
+        bannerUrl: "",
+        priceSar: "10",
+        stock: "5",
+        featured: false,
+        active: true,
+      });
+      expect(badImage.ok, JSON.stringify(unsafePath)).toBe(false);
+
+      const badBanner = validateAdminProductInput({
+        slug: "pubg-mobile-uc-1800",
+        name: "منتج تجريبي",
+        description: "",
+        serviceType: "topup",
+        gameTitle: "PUBG",
+        platform: "Android",
+        deliveryLabel: "شحن فوري",
+        rentalDuration: "",
+        imageUrl: "",
+        bannerUrl: unsafePath,
+        priceSar: "10",
+        stock: "5",
+        featured: false,
+        active: true,
+      });
+      expect(badBanner.ok, JSON.stringify(unsafePath)).toBe(false);
+    }
   });
 
   it("validates fulfillment updates and computes preset rental expiry timestamps", () => {
@@ -122,6 +164,14 @@ describe("validateProductFields", () => {
     [
       "a list with one choice",
       [{ ...question, type: "select", options: ["أ"] }],
+    ],
+    [
+      "a list with non-string choices",
+      [{ ...question, type: "select", options: [null, "سريع"] }],
+    ],
+    [
+      "a list with numeric choices",
+      [{ ...question, type: "select", options: [1, 2] }],
     ],
     ["an empty question", [null]],
     ["too many questions", Array(11).fill(question)],
