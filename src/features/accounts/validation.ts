@@ -1,15 +1,26 @@
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+// Only used to resolve relative paths; ".invalid" can never be a real site.
+const PLACEHOLDER_ORIGIN = "https://store.invalid";
 
 export function sanitizeRedirectPath(
   raw: unknown,
   fallback = "/account",
 ): string {
   const value = String(raw ?? "").trim();
+  // Browsers drop tabs and newlines from URLs, so "/<tab>/evil.example" would
+  // open another site.
   if (
     !value.startsWith("/") ||
-    value.startsWith("//") ||
-    value.includes("\\")
+    value.includes("\\") ||
+    /\p{Cc}/u.test(value) ||
+    !URL.canParse(value, PLACEHOLDER_ORIGIN)
   ) {
+    return fallback;
+  }
+
+  // Resolve the path as a browser does and check that it stays on this site.
+  const url = new URL(value, PLACEHOLDER_ORIGIN);
+  if (url.origin !== PLACEHOLDER_ORIGIN || url.pathname.startsWith("//")) {
     return fallback;
   }
   return value;
