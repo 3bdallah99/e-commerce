@@ -1,11 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { readStoreSettings } from "@/features/appearance/queries";
 import { loadServerCart } from "@/features/cart/queries";
 import { BidiText } from "@/features/catalog/bidi-text";
-import {
-  getServiceBadge,
-  getServiceBadgeStyle,
-} from "@/features/catalog/categories";
+import { CategoryBadge } from "@/features/catalog/category-badge";
 import { ExchangeRateNotice } from "@/features/catalog/exchange-rate-notice";
 import {
   ArrowBackIcon,
@@ -13,8 +11,10 @@ import {
   UserIcon,
 } from "@/features/catalog/icons";
 import { listProductFields } from "@/features/catalog/queries";
+import { getVisitorCountry } from "@/features/pricing/visitor-pricing";
 import { getServerSession } from "@/lib/auth";
 import { formatMoney } from "@/lib/money";
+import { phoneCountryFor } from "@/lib/phone";
 import { UiverseLoader } from "@/lib/uiverse-loader";
 import { CheckoutForm } from "./checkout-form";
 
@@ -36,9 +36,12 @@ export async function CheckoutView() {
     redirect("/cart");
   }
 
-  const fieldsByProduct = await listProductFields(
-    cart.lines.map((line) => line.product.id),
-  );
+  const [fieldsByProduct, { checkout, transfer }, country] = await Promise.all([
+    listProductFields(cart.lines.map((line) => line.product.id)),
+    // Not the cached settings: the order is checked against the saved ones.
+    readStoreSettings(),
+    getVisitorCountry(),
+  ]);
   const checkoutLines = cart.lines.flatMap(({ product }) => {
     const fields = fieldsByProduct.get(product.id);
     return fields
@@ -119,7 +122,7 @@ export async function CheckoutView() {
           ) : (
             <div className="panel flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-xs text-bone/75">
               <span>
-                لديك حساب في بلاي فولت؟ احفظ طلبك للوصول إليه من أي جهاز.
+                لديك حساب في المتجر؟ احفظ طلبك للوصول إليه من أي جهاز.
               </span>
               <Link
                 href="/sign-in?next=/checkout"
@@ -132,6 +135,9 @@ export async function CheckoutView() {
 
           <CheckoutForm
             lines={checkoutLines}
+            settings={checkout}
+            paysByTransfer={transfer.enabled}
+            defaultPhoneCountry={phoneCountryFor(country)}
             formattedTotal={formattedTotal}
             defaultCustomerName={session?.user.name ?? ""}
             defaultCustomerEmail={session?.user.email ?? ""}
@@ -174,11 +180,10 @@ export async function CheckoutView() {
 
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`stamp text-[11px] ${getServiceBadgeStyle(line.product.serviceType)}`}
-                      >
-                        {getServiceBadge(line.product.serviceType)}
-                      </span>
+                      <CategoryBadge
+                        {...line.product.category}
+                        className="text-[11px]"
+                      />
                       {line.product.rentalDuration && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-bold text-tag">
                           <ClockTimerIcon className="h-3 w-3" />

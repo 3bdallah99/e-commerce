@@ -5,13 +5,21 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { type OrderAnswer, orderItems, orders, products } from "@/db/schema";
+import {
+  categories,
+  type OrderAnswer,
+  orderItems,
+  orders,
+  products,
+} from "@/db/schema";
+import { readStoreSettings } from "@/features/appearance/queries";
 import { CART_COOKIE_NAME, parseCartCookie } from "@/features/cart/cart-cookie";
+import { writeCartCookie } from "@/features/cart/write-cart-cookie";
 import {
   checkAnswers,
   type ProductField,
 } from "@/features/catalog/field-answers";
-import { listProductFields } from "@/features/catalog/queries";
+import { isOnSale, listProductFields } from "@/features/catalog/queries";
 import {
   addOrderTokenToMap,
   generateOrderAccessToken,
@@ -32,7 +40,7 @@ import {
 export type CheckoutActionState = {
   formError?: string;
   fieldErrors?: CheckoutFieldErrors;
-  /** Problems with a product's own questions, by field id. */
+  /** Problems with the admin's own questions, by field id. */
   answerErrors?: Record<string, string>;
   values?: CheckoutInputFields;
 };
@@ -80,32 +88,55 @@ export async function placeOrderAction(
   }
 
   const productIds = entries.map((e) => e.productId);
-  const [activeRows, fieldsByProduct, pricing, session] = await Promise.all([
+  const [
+    activeRows,
+    fieldsByProduct,
+    pricing,
+    session,
+    { checkout: settings },
+  ] = await Promise.all([
     db
       .select({ id: products.id })
       .from(products)
-      .where(and(eq(products.active, true), inArray(products.id, productIds))),
+      .where(and(isOnSale, inArray(products.id, productIds))),
     listProductFields(productIds),
     getVisitorPricing(),
     getServerSession(),
+    readStoreSettings(),
   ]);
 
   if (activeRows.length !== entries.length) {
+    // The cart page does not show a hidden product, so the customer has no way
+    // to take it out themselves.
+    const onSale = new Set(activeRows.map(({ id }) => id));
+    await writeCartCookie(
+      entries.filter(({ productId }) => onSale.has(productId)),
+    );
+    revalidatePath("/", "layout");
     return {
       formError:
-        "أحد العروض في سلتك لم يعد متوفراً. يرجى مراجعة السلة وتحديثها أولاً.",
+        "أحد العروض في سلتك لم يعد متوفراً، فأزلناه منها. راجع الطلب والمبلغ ثم أكّد مرة أخرى.",
     };
   }
 
-  const validation = validateCheckoutInput({
-    customerName: formData.get("customerName"),
-    customerEmail: formData.get("customerEmail"),
-    customerPhone: formData.get("customerPhone"),
-    customerNotes: formData.get("customerNotes"),
-  });
+  const validation = validateCheckoutInput(
+    {
+      customerName: formData.get("customerName"),
+      customerEmail: formData.get("customerEmail"),
+      customerPhone: formData.get("customerPhone"),
+      phoneCountry: formData.get("phoneCountry"),
+      customerNotes: formData.get("customerNotes"),
+    },
+    settings,
+  );
 
   const input = Object.fromEntries(formData);
-  const { answerErrors } = collectProductAnswers(fieldsByProduct, input);
+  // The questions about the whole order, then the ones of each product.
+  const orderAnswers = checkAnswers(settings.fields, input);
+  const answerErrors = {
+    ...orderAnswers.errors,
+    ...collectProductAnswers(fieldsByProduct, input).answerErrors,
+  };
 
   if (!validation.ok || Object.keys(answerErrors).length > 0) {
     // The admin may have changed the questions since the page was opened.
@@ -168,7 +199,7 @@ export async function placeOrderAction(
           .where(
             and(
               eq(products.id, entry.productId),
-              eq(products.active, true),
+              isOnSale,
               gte(products.stock, entry.quantity),
             ),
           )
@@ -212,6 +243,26 @@ export async function placeOrderAction(
         });
       }
 
+      // Kept with the order, so it still reads the same after the admin
+      // renames or deletes a category.
+      const lineCategories = await tx
+        .select({
+          slug: categories.slug,
+          categoryBadge: categories.badge,
+          categoryColor: categories.color,
+          saleKind: categories.saleKind,
+        })
+        .from(categories)
+        .where(
+          inArray(
+            categories.slug,
+            snapshottedLines.map((line) => line.serviceType),
+          ),
+        );
+      const categoryBySlug = new Map(
+        lineCategories.map(({ slug, ...category }) => [slug, category]),
+      );
+
       const [insertedOrder] = await tx
         .insert(orders)
         .values({
@@ -223,6 +274,7 @@ export async function placeOrderAction(
           customerEmail: validation.data.customerEmail,
           customerPhone: validation.data.customerPhone,
           customerNotes: validation.data.customerNotes,
+          answers: orderAnswers.answers,
           currency: pricing.currency,
           exchangeRate: pricing.rate,
           subtotalBaseMinor,
@@ -236,6 +288,7 @@ export async function placeOrderAction(
         snapshottedLines.map((line) => ({
           orderId: insertedOrder.id,
           ...line,
+          ...categoryBySlug.get(line.serviceType),
         })),
       );
 

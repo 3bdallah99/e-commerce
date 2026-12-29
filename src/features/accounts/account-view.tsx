@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { getStoreSettings } from "@/features/appearance/queries";
 import { BidiText } from "@/features/catalog/bidi-text";
 import {
   ArrowForwardIcon,
@@ -31,7 +32,10 @@ export async function AccountView() {
   }
 
   const isAdmin = isAdminRole(session.user.role);
-  const accountOrders = await listOrdersForAccount(session.user.id);
+  const [accountOrders, { identity }] = await Promise.all([
+    listOrdersForAccount(session.user.id),
+    getStoreSettings(),
+  ]);
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 px-3.5 py-6 sm:space-y-8 sm:px-6 sm:py-10 lg:px-8">
@@ -49,7 +53,7 @@ export async function AccountView() {
                     isAdmin ? "bg-tag text-ink" : "bg-lilac text-ink"
                   }`}
                 >
-                  {isAdmin ? "مدير المتجر" : "عضو بلاي فولت"}
+                  {isAdmin ? "مدير المتجر" : `عضو ${identity.name}`}
                 </span>
                 <span
                   dir="ltr"
@@ -113,8 +117,7 @@ export async function AccountView() {
                 لا توجد طلبات مرتبطة بحسابك حتى الآن
               </h3>
               <p className="text-sm leading-relaxed text-bone/70">
-                اختر باقات شحن فورتنايت أو شدات ببجي موبايل أو جواهر موبايل
-                ليجندز أو استأجر حساباً، وسيُحفظ كل طلب هنا تلقائياً.
+                اختر ما يناسبك من عروض المتجر، وسيُحفظ كل طلب هنا تلقائياً.
               </p>
               <div className="pt-1">
                 <Link

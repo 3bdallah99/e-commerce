@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { hasContact } from "@/features/appearance/contact";
+import { ContactLinks } from "@/features/appearance/contact-links";
+import { readStoreSettings } from "@/features/appearance/queries";
 import { BidiText } from "@/features/catalog/bidi-text";
-import {
-  getServiceBadge,
-  getServiceBadgeStyle,
-} from "@/features/catalog/categories";
+import { CategoryBadge } from "@/features/catalog/category-badge";
 import {
   ArrowForwardIcon,
   BoltIcon,
@@ -12,8 +12,10 @@ import {
   ClockTimerIcon,
   ShieldCheckIcon,
 } from "@/features/catalog/icons";
-import { formatMoney } from "@/lib/money";
+import { BASE_CURRENCY, formatMoney } from "@/lib/money";
 import { UiverseLoader } from "@/lib/uiverse-loader";
+import { CopyButton } from "./copy-button";
+import { DeliveryNote } from "./delivery-note";
 import { OrderAnswers } from "./order-answers";
 import { OrderVerifyForm } from "./order-verify-form";
 import { getOrderForViewer } from "./queries";
@@ -22,6 +24,7 @@ import {
   getFulfillmentStatusInfo,
   getOrderStatusInfo,
 } from "./status";
+import { TransferCard } from "./transfer-card";
 
 export function OrderSkeleton() {
   return <UiverseLoader label="جارٍ تحميل تفاصيل الطلب…" />;
@@ -42,6 +45,8 @@ export async function OrderView({
   }
 
   const { order } = result;
+  // Not the cached settings: an old account number must never be shown here.
+  const { contact, transfer } = await readStoreSettings();
   const statusInfo = getOrderStatusInfo(order.status);
   const fulfillmentInfo = getFulfillmentStatusInfo(order.fulfillmentStatus);
   const showFulfillmentCard =
@@ -96,6 +101,20 @@ export async function OrderView({
         </div>
       </section>
 
+      {order.status === "pending_payment" && transfer.enabled && (
+        <TransferCard
+          instructions={transfer.instructions}
+          amount={formatMoney(order.totalMinor, order.currency)}
+          baseAmount={
+            order.currency === BASE_CURRENCY
+              ? null
+              : formatMoney(order.subtotalBaseMinor, BASE_CURRENCY)
+          }
+          orderNumber={order.orderNumber}
+          whatsapp={contact.whatsapp}
+        />
+      )}
+
       {showFulfillmentCard && (
         <section className="panel panel-raised space-y-3.5 border-lilac/45 p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-2.5">
@@ -110,10 +129,9 @@ export async function OrderView({
           </div>
 
           {order.fulfillmentNote ? (
-            <div className="rounded-xl border-2 border-bone/20 bg-ink p-4 text-sm leading-relaxed text-bone">
-              <p className="whitespace-pre-wrap">
-                <BidiText text={order.fulfillmentNote} />
-              </p>
+            <div className="space-y-2">
+              <DeliveryNote note={order.fulfillmentNote} />
+              <CopyButton value={order.fulfillmentNote} label="نسخ الرسالة" />
             </div>
           ) : (
             <p className="text-xs text-bone/70">
@@ -165,11 +183,11 @@ export async function OrderView({
 
                 <div className="min-w-0 flex-1 space-y-1">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span
-                      className={`stamp text-[11px] ${getServiceBadgeStyle(item.serviceType)}`}
-                    >
-                      {getServiceBadge(item.serviceType)}
-                    </span>
+                    <CategoryBadge
+                      badge={item.categoryBadge}
+                      color={item.categoryColor}
+                      className="text-[11px]"
+                    />
                     <span className="text-[11px] text-bone/60">
                       <BidiText text={item.platform} />
                     </span>
@@ -192,8 +210,8 @@ export async function OrderView({
                     {formatMoney(item.unitPriceMinor, order.currency)} ×{" "}
                     <span className="font-display text-sm text-bone">
                       {item.quantity}
-                    </span>{" "}
-                    • {item.deliveryLabel}
+                    </span>
+                    {item.deliveryLabel && ` • ${item.deliveryLabel}`}
                   </p>
                   <OrderAnswers answers={item.answers} />
                 </div>
@@ -262,6 +280,10 @@ export async function OrderView({
                 </div>
               )}
 
+              {order.answers.length > 0 && (
+                <OrderAnswers answers={order.answers} />
+              )}
+
               {order.customerNotes && (
                 <div>
                   <dt className="text-bone/55">ملاحظات الطلب</dt>
@@ -273,6 +295,18 @@ export async function OrderView({
             </dl>
           </section>
 
+          {hasContact(contact) && (
+            <section className="panel space-y-4 p-5 sm:p-6">
+              <h2 className="font-display text-2xl text-bone">
+                تحتاج إلى مساعدة؟
+              </h2>
+              <ContactLinks
+                contact={contact}
+                message={`بخصوص الطلب ${order.orderNumber}`}
+              />
+            </section>
+          )}
+
           <section className="panel panel-raised space-y-3.5 p-5 text-xs text-bone/75 sm:p-6">
             <p className="flex items-start gap-2.5">
               <BoltIcon className="mt-0.5 h-4 w-4 shrink-0 text-tag" />
@@ -281,7 +315,9 @@ export async function OrderView({
                 <strong dir="ltr" className="font-mono text-lilac">
                   {order.orderNumber}
                 </strong>{" "}
-                لمتابعة حالة التفعيل أو التواصل مع الدعم.
+                {hasContact(contact)
+                  ? "لمتابعة حالة التفعيل أو التواصل مع الدعم."
+                  : "لمتابعة حالة التفعيل."}
               </span>
             </p>
             <p className="flex items-start gap-2.5">

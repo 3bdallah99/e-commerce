@@ -1,3 +1,4 @@
+import type { Category } from "@/features/catalog/categories";
 import { type Currency, convertFromBase } from "@/lib/money";
 import { type CartEntry, MAX_QTY_PER_ITEM } from "./cart-cookie";
 
@@ -5,7 +6,7 @@ export type CartProductRecord = {
   id: string;
   slug: string;
   name: string;
-  serviceType: string;
+  category: Pick<Category, "badge" | "color">;
   gameTitle: string;
   platform: string;
   deliveryLabel: string;

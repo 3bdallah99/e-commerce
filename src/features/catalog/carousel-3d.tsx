@@ -37,7 +37,15 @@ type CardItemStyle = CSSProperties & {
   "--color-card": string;
 };
 
-export function Carousel3DShowcase({ items }: { items: Carousel3DItem[] }) {
+export function Carousel3DShowcase({
+  items,
+  title,
+  text,
+}: {
+  items: Carousel3DItem[];
+  title: string;
+  text: string;
+}) {
   const ringItems = items.slice(0, 10);
   if (ringItems.length === 0) return null;
 
@@ -47,21 +55,20 @@ export function Carousel3DShowcase({ items }: { items: Carousel3DItem[] }) {
 
   return (
     <section
-      aria-labelledby="carousel-3d-heading"
+      aria-label={title || "عروض دوّارة"}
       className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8"
     >
       <div className="panel panel-raised halftone relative overflow-hidden">
         <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-4 sm:px-6 sm:pt-5">
           <div>
-            <h2
-              id="carousel-3d-heading"
-              className="font-display text-2xl text-bone sm:text-3xl"
-            >
-              <span className="marker">دوّر وشوف</span>
-            </h2>
-            <p className="mt-2 text-[11px] text-bone/60 sm:text-xs">
-              اضغط على أي بطاقة لفتح العرض مباشرة
-            </p>
+            {title && (
+              <h2 className="font-display text-2xl text-bone sm:text-3xl">
+                <span className="marker">{title}</span>
+              </h2>
+            )}
+            {text && (
+              <p className="mt-2 text-[11px] text-bone/60 sm:text-xs">{text}</p>
+            )}
           </div>
           <span className="stamp rotate-2 bg-tag text-sm text-ink">360°</span>
         </div>

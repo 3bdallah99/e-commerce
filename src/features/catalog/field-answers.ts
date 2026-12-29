@@ -3,11 +3,23 @@ import { toLatinDigits } from "@/lib/arabic";
 
 export type ProductField = Pick<
   typeof productFields.$inferSelect,
-  "id" | "label" | "type" | "required" | "options"
+  "id" | "label" | "helpText" | "type" | "required" | "options"
 >;
 
 /** The longest answer accepted for each type the customer types in. */
 export const MAX_LENGTH = { short_text: 200, long_text: 2000, number: 30 };
+
+/** Saved as the answer when a customer ticks a checkbox. */
+export const CHECKED_ANSWER = "نعم";
+
+function isRealDate(text: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return false;
+  const date = new Date(`${text}T00:00:00Z`);
+  // An impossible day such as 30 February would move to the next month.
+  return (
+    !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === text
+  );
+}
 
 /** Nothing but spaces and invisible characters such as direction marks. */
 const BLANK = /^[\s\p{Cf}]*$/u;
@@ -20,6 +32,15 @@ function checkAnswer(
     return field.options.includes(raw)
       ? { value: raw }
       : { error: "اختر قيمة من القائمة." };
+  }
+
+  if (field.type === "checkbox") {
+    return raw === "on"
+      ? { value: CHECKED_ANSWER }
+      : { error: "قيمة هذا المربع غير صالحة." };
+  }
+  if (field.type === "date") {
+    return isRealDate(raw) ? { value: raw } : { error: "اختر تاريخًا صحيحًا." };
   }
 
   // Browsers send line breaks as two characters but count them as one.
@@ -52,7 +73,12 @@ export function checkAnswers(
   for (const field of fields) {
     const raw = input[field.id];
     if (typeof raw !== "string" || BLANK.test(raw)) {
-      if (field.required) errors[field.id] = "هذا الحقل مطلوب.";
+      if (field.required) {
+        errors[field.id] =
+          field.type === "checkbox"
+            ? "يجب تحديد هذا المربع للمتابعة."
+            : "هذا الحقل مطلوب.";
+      }
       continue;
     }
     const result = checkAnswer(field, raw);

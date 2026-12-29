@@ -7,7 +7,7 @@ PlayVault is an Arabic-first digital gaming storefront for instant game currency
 Instead of generic neon-cyberpunk gradients or sterile corporate SaaS cards, PlayVault uses a tactile **gamer-street** aesthetic:
 
 - **Warm ink wall (`#0c0914`)** overlaid with subtle hand-made paper grain (`body::after`).
-- **One signature color — Royal Purple (`#6d2fe0`)** — paired with warm bone poster paper (`#f4eee1`) and high-contrast yellow price stickers (`#ffd23f`).
+- **One signature color — Royal Purple (`#6d2fe0`)**, unless the admin picks another ready-made set (`src/features/appearance/palettes.ts`) — paired with warm bone poster paper (`#f4eee1`) and high-contrast yellow price stickers (`#ffd23f`).
 - **Physical street-poster craft**: wheatpaste game posters (`.paper`) stuck at slight angles (`.poster-grid`) with torn masking tape (`.tape`, `.tape-lilac`), tilted hand-stamps (`.stamp`), pointed yellow price tags (`.price-tag`), purple marker highlights (`.marker`), halftone dot textures (`.halftone`), dashed receipt stitches (`.stitch-b`, `.stitch-t`), and torn paper edges (`.torn-top`, `.torn-bottom`).
 - **Hard offset shadows** (`4px 4px 0 0` and `6px 6px 0 0`) that press flat on active click rather than soft diffused glows.
 
@@ -47,11 +47,9 @@ The PlayVault mark is a **chipped Royal Purple ticket** outlined in bone (`#f4ee
 
 | Asset | Purpose |
 | --- | --- |
-| `src/features/brand/logo.tsx` | `BrandMark` and `BrandLogo` React components used in header and footer |
-| `src/app/icon.svg` | Browser tab vector favicon (`sizes="any"`) |
-| `src/app/apple-icon.png` | `180×180` iOS / mobile home-screen touch icon |
-| `src/app/opengraph-image.png` | `1200×630` Open Graph & Twitter social preview card |
-| `src/app/opengraph-image.alt.txt` | Arabic accessible alt text for social share previews |
+| `src/features/brand/logo.tsx` | `BrandMark` (our mark), `StoreMark` (the uploaded logo, or our mark) and `BrandLogo` with the name |
+| `src/app/store-icon/[file]` | Our mark in the colours of a set: `royal.svg` for browser tabs, `royal.png` (`180×180`) for phones |
+| `public/brand/share.png` | `1200×630` picture for shared links, used only under the name written on it |
 | `public/brand/logo-mark.svg` | Standalone vector ticket mark |
 | `public/brand/wordmark.svg` | Full Arabic + Latin horizontal vector lockup |
 
@@ -60,11 +58,12 @@ The PlayVault mark is a **chipped Royal Purple ticket** outlined in bone (`#f4ee
 - **Sticker Buttons**: `.btn-primary` (bone fill + purple offset shadow), `.btn-brand` (purple fill + bone offset shadow), and `.btn-ghost` (bone outline).
 - **Wheatpaste Cards**: `.paper` + `.tape` / `.tape-lilac` inside `.poster-grid` (2 columns on mobile phones, 3 on tablet, 4 on desktop).
 - **Touch Targets & Inputs**: Mobile interactive controls use at least `44px` height (`min-h-11` / `min-h-12`), text inputs use `text-base sm:text-sm` (`16px` on mobile to prevent iOS zoom), and `MobileBottomNav` is rendered outside `<header>` so `backdrop-filter` never traps `position: fixed`.
+- **Dashboard:** `/admin` is a work tool, so it uses the same colours with flat, compact parts (`.adm-*` in `src/app/globals.css`): no tape, tilt, offset shadows or display font.
 - **Attributed Uiverse.io Elements**: `src/lib/uiverse-loader.{tsx,css}` (`alexruix/tame-fly-42`) and `src/features/catalog/carousel-3d.{tsx,css}` (`ilkhoeri/swift-panda-38`) preserve their MIT license credits and adapt cleanly to mobile viewports.
 
 ## 6. Catalog Scope
 
-PlayVault focuses on **console and mobile digital gaming**:
+PlayVault focuses on **console and mobile digital gaming**. The admin manages the categories; these are the first four:
 - **Currency Top-Ups (`topup`)**: Fortnite V-Bucks, PUBG Mobile UC, and Mobile Legends: Bang Bang Diamonds.
 - **Digital Console Games (`game`)**: PS5 and Xbox full digital titles.
 - **Timed Account Rentals (`rental`)**: Curated console and cross-platform accounts with fixed rental durations.

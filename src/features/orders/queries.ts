@@ -1,7 +1,12 @@
 import { asc, desc, eq, inArray, or } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { db } from "@/db";
-import { type OrderAnswer, orderItems, orders } from "@/db/schema";
+import {
+  type CategoryColor,
+  type OrderAnswer,
+  orderItems,
+  orders,
+} from "@/db/schema";
 import { isValidUuid } from "@/features/cart/cart-cookie";
 import { getServerSession, isAdminRole } from "@/lib/auth";
 import { BASE_CURRENCY, CURRENCIES, type Currency } from "@/lib/money";
@@ -29,7 +34,10 @@ export type LoadedOrder = {
   customerEmail: string;
   customerPhone: string;
   customerNotes: string;
+  answers: OrderAnswer[];
   currency: Currency;
+  /** The same amount in the base currency, as saved on the order. */
+  subtotalBaseMinor: number;
   subtotalMinor: number;
   totalMinor: number;
   createdAt: Date;
@@ -37,7 +45,8 @@ export type LoadedOrder = {
     id: string;
     productSlug: string;
     productName: string;
-    serviceType: string;
+    categoryBadge: string;
+    categoryColor: CategoryColor;
     platform: string;
     deliveryLabel: string;
     rentalDuration: string | null;
@@ -92,7 +101,8 @@ export async function getOrderForViewer(
       id: orderItems.id,
       productSlug: orderItems.productSlug,
       productName: orderItems.productName,
-      serviceType: orderItems.serviceType,
+      categoryBadge: orderItems.categoryBadge,
+      categoryColor: orderItems.categoryColor,
       platform: orderItems.platform,
       deliveryLabel: orderItems.deliveryLabel,
       rentalDuration: orderItems.rentalDuration,
@@ -120,7 +130,9 @@ export async function getOrderForViewer(
       customerEmail: orderRow.customerEmail,
       customerPhone: orderRow.customerPhone,
       customerNotes: orderRow.customerNotes,
+      answers: orderRow.answers,
       currency: toSavedCurrency(orderRow.currency),
+      subtotalBaseMinor: orderRow.subtotalBaseMinor,
       subtotalMinor: orderRow.subtotalMinor,
       totalMinor: orderRow.totalMinor,
       createdAt: orderRow.createdAt,

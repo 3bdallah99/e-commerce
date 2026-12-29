@@ -14,8 +14,8 @@ rules **here only**. Antigravity ignores `AGENTS.md` files in subfolders.
 
 ## Where code goes
 
-- `src/app/` – routes and layouts only; keep them thin
-- `src/features/<area>/` – queries, actions and components for one area (`catalog`, `pricing`, later `cart`, `checkout`, `orders`, `accounts`, `admin`)
+- `src/app/` – routes and layouts only; keep them thin. Store pages live in `(store)/`, which adds the store's header and footer; the folder name is not part of the URL
+- `src/features/<area>/` – queries, actions and components for one area (`catalog`, `pricing`, `cart`, `checkout`, `orders`, `accounts`, `admin`, and `appearance` for the name, colours and texts the admin sets)
 - `src/db/schema/<area>.ts` – tables for one area, exported from `index.ts`
 - `src/lib/` – small helpers used by several areas
 
@@ -30,6 +30,7 @@ Stay inside the area your task is about. If you must change another area, say so
 - Copy the product name and price onto each order line, so later price changes do not alter old orders.
 - Reduce stock and create the order in one database transaction.
 - Never mark an order paid because the customer was redirected back. Confirm the transaction with the payment provider from the server, checking amount, currency and order.
+- The one exception is a bank or wallet transfer: an admin confirms it by hand in the dashboard after seeing the money, and the order records the reference, who confirmed it and when (`confirmTransferAdminAction`). Nothing else may set an order to paid without a provider.
 - Payment callbacks can arrive twice or out of order. Handling one twice must have no extra effect.
 - Never store or log card numbers. Use the provider's hosted payment page or fields.
 - Check permission inside every server action and route handler, not only in the page or layout.

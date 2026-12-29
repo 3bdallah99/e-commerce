@@ -1,9 +1,18 @@
 import Link from "next/link";
 import { connection } from "next/server";
+import { Fragment } from "react";
+import { getStoreSettings } from "@/features/appearance/queries";
+import {
+  type HomeSection,
+  MAX_SPOTLIGHT,
+} from "@/features/appearance/settings";
 import { getVisitorPricing } from "@/features/pricing/visitor-pricing";
 import { convertFromBase, formatMoney } from "@/lib/money";
+import { BidiText } from "./bidi-text";
 import { type Carousel3DItem, Carousel3DShowcase } from "./carousel-3d";
 import { CatalogToolbar } from "./catalog-toolbar";
+import { CATEGORY_COLORS, getCategoryHref } from "./categories";
+import { CategoryIcon } from "./category-icons";
 import { ExchangeRateNotice } from "./exchange-rate-notice";
 import {
   countProductsByService,
@@ -11,49 +20,27 @@ import {
   parseCatalogFilters,
 } from "./filters";
 import { HeroSpotlight, type SpotlightItem } from "./hero-spotlight";
-import {
-  BoltIcon,
-  ClockTimerIcon,
-  GamepadIcon,
-  ShieldCheckIcon,
-} from "./icons";
 import { ProductCard } from "./product-card";
-import { listActiveProducts } from "./queries";
+import { listActiveProducts, listVisibleCategories } from "./queries";
+import { toPlainText } from "./rich-text";
 
 type SearchParamsPromise = Promise<
   Record<string, string | string[] | undefined>
 >;
 
-const SERVICE_HIGHLIGHTS = [
-  {
-    icon: BoltIcon,
-    title: "شحن فوري",
-    detail: "V-Bucks وجواهر موبايل ليجندز تصل حسابك خلال دقائق.",
-    href: "/?service=topup#catalog",
-    tone: "bg-brand text-bone",
-  },
-  {
-    icon: GamepadIcon,
-    title: "ألعاب رقمية",
-    detail: "ألعاب بلايستيشن وإكس بوكس بتسليم رقمي مباشر.",
-    href: "/?service=game#catalog",
-    tone: "bg-bone text-ink",
-  },
-  {
-    icon: ClockTimerIcon,
-    title: "تأجير حسابات",
-    detail: "حسابات نادرة ومكتبات ألعاب بإيجار يومي وشهري.",
-    href: "/?service=rental#catalog",
-    tone: "bg-tag text-ink",
-  },
-  {
-    icon: ShieldCheckIcon,
-    title: "اشتراكات وبطاقات",
-    detail: "Game Pass و PlayStation Plus بتفعيل رسمي فوري.",
-    href: "/?service=subscription#catalog",
-    tone: "bg-lilac text-ink",
-  },
-];
+function SectionHeading({ title, text }: { title: string; text: string }) {
+  if (!title && !text) return null;
+  return (
+    <div className="mb-6">
+      {title && (
+        <h2 className="font-display text-4xl text-bone sm:text-5xl">
+          <span className="marker">{title}</span>
+        </h2>
+      )}
+      {text && <p className="mt-3 max-w-xl text-sm text-bone/65">{text}</p>}
+    </div>
+  );
+}
 
 export async function ProductList({
   searchParams,
@@ -62,9 +49,17 @@ export async function ProductList({
 }) {
   // Stock and prices must be current, so render this per request.
   await connection();
-  const [allProducts, { currency, rate }, rawParams] = await Promise.all([
+  const [
+    allProducts,
+    categories,
+    { currency, rate },
+    { home, games, identity },
+    rawParams,
+  ] = await Promise.all([
     listActiveProducts(),
+    listVisibleCategories(),
     getVisitorPricing(),
+    getStoreSettings(),
     searchParams ?? Promise.resolve({}),
   ]);
 
@@ -83,7 +78,7 @@ export async function ProductList({
 
   const spotlightProducts = allProducts
     .filter((p) => p.featured && p.stock > 0)
-    .slice(0, 4);
+    .slice(0, MAX_SPOTLIGHT);
   const effectiveSpotlights =
     spotlightProducts.length > 0 ? spotlightProducts : allProducts.slice(0, 3);
 
@@ -91,8 +86,12 @@ export async function ProductList({
     id: item.id,
     slug: item.slug,
     name: item.name,
-    description: item.description,
-    serviceType: item.serviceType,
+    description: toPlainText(item.description).slice(0, 240),
+    category: {
+      badge: item.category.badge,
+      color: item.category.color,
+      ctaLabel: item.category.ctaLabel,
+    },
     gameTitle: item.gameTitle,
     platform: item.platform,
     deliveryLabel: item.deliveryLabel,
@@ -115,65 +114,77 @@ export async function ProductList({
       ),
     }));
 
-  const filters = parseCatalogFilters(rawParams);
+  const filters = parseCatalogFilters(
+    rawParams,
+    categories.map(({ slug }) => slug),
+    games.list,
+  );
   const serviceCounts = countProductsByService(allProducts);
-  const visibleProducts = filterAndSortProducts(allProducts, filters);
+  const visibleProducts = filterAndSortProducts(
+    allProducts,
+    filters,
+    games.list,
+  );
 
-  return (
-    <div>
-      <HeroSpotlight items={spotlightItems} />
+  const sections: Record<
+    HomeSection["id"],
+    (section: HomeSection) => React.ReactNode
+  > = {
+    spotlight: ({ title }) => (
+      <HeroSpotlight items={spotlightItems} title={title} />
+    ),
 
-      {/* Four things we do, as labeled stickers */}
+    // What we sell, as labeled stickers
+    categories: ({ title, text }) => (
       <section
-        aria-label="خدمات المتجر"
+        aria-label={title || "أقسام المتجر"}
         className="mx-auto max-w-7xl px-3.5 py-6 sm:px-6 sm:py-8 lg:px-8"
       >
+        <SectionHeading title={title} text={text} />
         <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
-          {SERVICE_HIGHLIGHTS.map((item) => (
+          {categories.map((category) => (
             <Link
-              key={item.title}
-              href={item.href}
+              key={category.slug}
+              href={getCategoryHref(category.slug)}
               className="panel group flex flex-col items-start gap-3 p-3.5 transition-transform duration-150 hover:-translate-y-1 hover:border-lilac sm:p-4"
             >
               <span
-                className={`stamp inline-flex items-center gap-1.5 px-2.5 py-1 text-base ${item.tone}`}
+                className={`stamp inline-flex items-center gap-1.5 px-2.5 py-1 text-base ${CATEGORY_COLORS[category.color].className}`}
               >
-                <item.icon className="h-4 w-4" />
-                <span>{item.title}</span>
+                <CategoryIcon name={category.icon} className="h-4 w-4" />
+                <span>{category.name}</span>
               </span>
-              <p className="text-xs leading-relaxed text-bone/65 sm:text-sm">
-                {item.detail}
-              </p>
+              {category.summary && (
+                <p className="text-xs leading-relaxed text-bone/65 sm:text-sm">
+                  <BidiText text={category.summary} />
+                </p>
+              )}
             </Link>
           ))}
         </div>
       </section>
+    ),
 
-      <Carousel3DShowcase items={carouselItems} />
+    carousel: ({ title, text }) => (
+      <Carousel3DShowcase items={carouselItems} title={title} text={text} />
+    ),
 
+    catalog: ({ title, text }) => (
       <section
         id="catalog"
-        aria-labelledby="catalog-heading"
+        aria-label={title || "كل العروض"}
         className="mx-auto w-full max-w-7xl scroll-mt-28 lg:scroll-mt-48 px-3.5 py-8 sm:px-6 sm:py-10 lg:px-8"
       >
-        <div className="mb-6">
-          <h2
-            id="catalog-heading"
-            className="font-display text-4xl text-bone sm:text-5xl"
-          >
-            <span className="marker">تصفّح جميع العروض</span>
-          </h2>
-          <p className="mt-3 max-w-xl text-sm text-bone/65">
-            شحن العملات، الألعاب الكاملة، وتأجير الحسابات. اختر ما يناسبك وأضفه
-            إلى سلتك.
-          </p>
-        </div>
+        <SectionHeading title={title} text={text} />
 
         <CatalogToolbar
           filters={filters}
           totalActiveCount={allProducts.length}
           matchedCount={visibleProducts.length}
           serviceCounts={serviceCounts}
+          categories={categories}
+          games={games.list}
+          searchHint={home.searchHint}
         />
 
         {visibleProducts.length === 0 ? (
@@ -207,6 +218,19 @@ export async function ProductList({
 
         <ExchangeRateNotice currency={currency} />
       </section>
+    ),
+  };
+
+  const visibleSections = home.sections.filter(({ hidden }) => !hidden);
+  return (
+    <div>
+      {/* The spotlight holds the main heading of the page. */}
+      {!visibleSections.some(({ id }) => id === "spotlight") && (
+        <h1 className="sr-only">{identity.name}</h1>
+      )}
+      {visibleSections.map((section) => (
+        <Fragment key={section.id}>{sections[section.id](section)}</Fragment>
+      ))}
     </div>
   );
 }

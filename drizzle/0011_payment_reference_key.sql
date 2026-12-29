@@ -1,0 +1,2 @@
+ALTER TABLE "orders" ADD COLUMN "payment_reference_key" text DEFAULT '' NOT NULL;--> statement-breakpoint
+CREATE INDEX "orders_payment_reference_key_idx" ON "orders" USING btree ("payment_reference_key");

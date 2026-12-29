@@ -5,6 +5,7 @@ function field(overrides: Partial<ProductField> = {}): ProductField {
   return {
     id: "f1",
     label: "الاسم",
+    helpText: "",
     type: "short_text",
     required: false,
     options: [],
@@ -82,6 +83,23 @@ describe("checkAnswers", () => {
     const overrides = { ...select, options: [...select.options] };
     expect(accepted(overrides, "هدية")).toBe("هدية");
     expect(isRejected(overrides, "مجاني")).toBe(true);
+  });
+
+  it("only accepts real dates", () => {
+    expect(accepted({ type: "date" }, "2028-02-29")).toBe("2028-02-29");
+    for (const wrong of ["2027-02-29", "2027-13-01", "01/02/2027", "غدًا"]) {
+      expect(isRejected({ type: "date" }, wrong), wrong).toBe(true);
+    }
+  });
+
+  it("saves a ticked checkbox and insists on a required one", () => {
+    expect(accepted({ type: "checkbox" }, "on")).toBe("نعم");
+    expect(isRejected({ type: "checkbox" }, "anything")).toBe(true);
+    // Browsers leave an unticked checkbox out of the form.
+    expect(isRejected({ type: "checkbox", required: true }, undefined)).toBe(
+      true,
+    );
+    expect(accepted({ type: "checkbox" }, undefined)).toBeUndefined();
   });
 
   it("reports every problem at once and ignores unknown fields", () => {

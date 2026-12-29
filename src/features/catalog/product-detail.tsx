@@ -4,13 +4,8 @@ import { connection } from "next/server";
 import { getVisitorPricing } from "@/features/pricing/visitor-pricing";
 import { convertFromBase } from "@/lib/money";
 import { BidiText } from "./bidi-text";
-import {
-  getServiceBadge,
-  getServiceBadgeStyle,
-  getServiceLabel,
-  isServiceType,
-  type ServiceType,
-} from "./categories";
+import { getCategoryHref } from "./categories";
+import { CategoryBadge } from "./category-badge";
 import { ExchangeRateNotice } from "./exchange-rate-notice";
 import {
   ArrowBackIcon,
@@ -22,103 +17,34 @@ import {
 } from "./icons";
 import { ProductActionsPanel } from "./product-actions-panel";
 import { ProductCard } from "./product-card";
+import { ProductGallery } from "./product-gallery";
 import { ProductVisual } from "./product-visual";
-import { getActiveProductBySlug, listRelatedProducts } from "./queries";
+import {
+  type CatalogProduct,
+  getActiveProductBySlug,
+  listRelatedProducts,
+} from "./queries";
+import { parseRichText } from "./rich-text";
+import { RichTextView } from "./rich-text-view";
 import { StockBadge } from "./stock-badge";
 
-const DELIVERY_STEPS_BY_TYPE: Record<
-  ServiceType,
-  readonly { step: string; title: string; detail: string }[]
-> = {
-  topup: [
-    {
-      step: "1",
-      title: "اختر الباقة",
-      detail: "حدد الكمية وتأكد أن الباقة تناسب لعبتك ومنصتك.",
-    },
-    {
-      step: "2",
-      title: "أدخل معرّف حسابك",
-      detail: "نشحن بطريقة رسمية وآمنة دون الحاجة لكلمة مرورك.",
-    },
-    {
-      step: "3",
-      title: "استلم خلال دقائق",
-      detail: "يظهر الرصيد في لعبتك وتبدأ الشراء فوراً.",
-    },
-  ],
-  rental: [
-    {
-      step: "1",
-      title: "احجز المدة",
-      detail: "اختر الحساب أو المكتبة وفترة الإيجار المناسبة.",
-    },
-    {
-      step: "2",
-      title: "استلم بيانات الدخول",
-      detail: "تصلك بيانات الحساب وخطوات التفعيل فور إتمام الطلب.",
-    },
-    {
-      step: "3",
-      title: "العب طوال المدة",
-      detail: "ضمان تشغيل كامل ودعم فني حتى نهاية الإيجار.",
-    },
-  ],
-  game: [
-    {
-      step: "1",
-      title: "اطلب نسختك",
-      detail: "سعر واضح بعملتك دون رسوم خفية.",
-    },
-    {
-      step: "2",
-      title: "استلم المفتاح",
-      detail: "مفتاح التفعيل الرسمي يصلك مباشرة بعد الدفع.",
-    },
-    {
-      step: "3",
-      title: "حمّل وابدأ",
-      detail: "فعّل اللعبة على منصتك واستمتع بها فوراً.",
-    },
-  ],
-  subscription: [
-    {
-      step: "1",
-      title: "اختر الاشتراك",
-      detail: "تأكد من المنصة والمدة المناسبة لك.",
-    },
-    {
-      step: "2",
-      title: "استلم الكود",
-      detail: "رمز التفعيل الرسمي يظهر بعد تأكيد الدفع.",
-    },
-    {
-      step: "3",
-      title: "فعّل واستمتع",
-      detail: "أدخل الرمز في متجر منصتك وابدأ اللعب.",
-    },
-  ],
-};
-
-function MetadataTiles({
-  platform,
-  rentalDuration,
-  deliveryLabel,
-}: {
-  platform: string;
-  rentalDuration: string | null;
-  deliveryLabel: string;
-}) {
+function MetadataTiles({ product }: { product: CatalogProduct }) {
+  // Something rented or subscribed to is never owned for good.
+  const ownedForGood = product.category.saleKind === "permanent";
   const tiles = [
-    { icon: GamepadIcon, label: "المنصة", value: <BidiText text={platform} /> },
+    {
+      icon: GamepadIcon,
+      label: "المنصة",
+      value: product.platform && <BidiText text={product.platform} />,
+    },
     {
       icon: ClockTimerIcon,
       label: "المدة",
-      value: rentalDuration ?? "ملكية دائمة",
+      value: product.rentalDuration ?? (ownedForGood && "ملكية دائمة"),
     },
-    { icon: BoltIcon, label: "التسليم", value: deliveryLabel },
-    { icon: ShieldCheckIcon, label: "الضمان", value: "ضمان تفعيل كامل" },
-  ];
+    { icon: BoltIcon, label: "التسليم", value: product.deliveryLabel },
+    { icon: ShieldCheckIcon, label: "الضمان", value: product.warranty },
+  ].filter((tile) => tile.value);
 
   return (
     <dl className="grid grid-cols-2 gap-2.5">
@@ -143,13 +69,20 @@ export async function ProductDetail({
   await connection();
   const { slug } = await params;
 
-  const [product, { currency, rate }] = await Promise.all([
-    getActiveProductBySlug(slug),
-    getVisitorPricing(),
-  ]);
-
+  const product = await getActiveProductBySlug(slug);
   if (!product) notFound();
+  return <ProductContent product={product} />;
+}
 
+/** The product page itself, also used to preview a product before it is out. */
+export async function ProductContent({
+  product,
+  preview = false,
+}: {
+  product: CatalogProduct;
+  preview?: boolean;
+}) {
+  const { currency, rate } = await getVisitorPricing();
   const relatedProducts = await listRelatedProducts(
     product.id,
     product.serviceType,
@@ -158,12 +91,19 @@ export async function ProductDetail({
   );
 
   const convertedUnitMinor = convertFromBase(product.priceMinor, rate);
-  const serviceKey: ServiceType = isServiceType(product.serviceType)
-    ? product.serviceType
-    : "game";
-  const serviceLabel = getServiceLabel(serviceKey);
-  const serviceHref = `/?service=${serviceKey}#catalog`;
-  const steps = DELIVERY_STEPS_BY_TYPE[serviceKey];
+  const { category } = product;
+  const steps =
+    product.deliverySteps.length > 0
+      ? product.deliverySteps
+      : category.deliverySteps;
+  const images = [product.imageUrl, ...product.extraImages].filter(
+    (url) => url !== null,
+  );
+  // A short description stays beside the title. One with headings, lists or
+  // several paragraphs gets a place of its own further down.
+  const blocks = parseRichText(product.description);
+  const shortDescription =
+    blocks.length === 1 && blocks[0].type === "paragraph";
 
   return (
     <div className="mx-auto max-w-7xl px-3.5 py-5 sm:px-6 sm:py-8 lg:px-8">
@@ -177,8 +117,11 @@ export async function ProductDetail({
             الرئيسية
           </Link>
           <ChevronForwardIcon className="h-3.5 w-3.5 shrink-0 text-bone/30" />
-          <Link href={serviceHref} className="shrink-0 hover:text-lilac">
-            {serviceLabel}
+          <Link
+            href={getCategoryHref(category.slug)}
+            className="shrink-0 hover:text-lilac"
+          >
+            {category.name}
           </Link>
           <ChevronForwardIcon className="hidden h-3.5 w-3.5 shrink-0 text-bone/30 sm:block" />
           <span className="hidden truncate font-semibold text-bone sm:block">
@@ -197,32 +140,26 @@ export async function ProductDetail({
 
       <div className="grid items-start gap-8 lg:grid-cols-12 lg:gap-12">
         {/* Desktop poster column */}
-        <div className="hidden space-y-6 lg:col-span-4 lg:block">
+        <div className="hidden min-w-0 space-y-6 lg:col-span-4 lg:block">
           <div className="paper tape lg:-rotate-[1deg]">
-            <ProductVisual
+            <ProductGallery
               name={product.name}
-              serviceType={product.serviceType}
-              imageUrl={product.imageUrl}
-              aspect="poster"
-              priority
+              categoryName={category.name}
+              images={images}
               grayscale={product.stock <= 0}
             />
           </div>
 
-          <MetadataTiles
-            platform={product.platform}
-            rentalDuration={product.rentalDuration}
-            deliveryLabel={product.deliveryLabel}
-          />
+          <MetadataTiles product={product} />
         </div>
 
-        <div className="space-y-6 lg:col-span-8">
+        <div className="min-w-0 space-y-6 lg:col-span-8">
           {/* Mobile: small poster beside the title */}
           <div className="flex items-start gap-4 lg:block">
             <div className="paper tape w-28 shrink-0 -rotate-2 p-1 sm:w-36 lg:hidden">
               <ProductVisual
                 name={product.name}
-                serviceType={product.serviceType}
+                categoryName={category.name}
                 imageUrl={product.imageUrl}
                 aspect="poster"
                 priority
@@ -232,11 +169,12 @@ export async function ProductDetail({
 
             <div className="min-w-0 flex-1 space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <Link
-                  href={serviceHref}
-                  className={`stamp text-sm ${getServiceBadgeStyle(serviceKey)}`}
-                >
-                  {getServiceBadge(serviceKey)}
+                <Link href={getCategoryHref(category.slug)}>
+                  <CategoryBadge
+                    badge={category.badge}
+                    color={category.color}
+                    className="text-sm"
+                  />
                 </Link>
                 {product.gameTitle && (
                   <span
@@ -255,60 +193,123 @@ export async function ProductDetail({
                 </span>
               </h1>
 
-              {product.description && (
-                <p className="hidden max-w-2xl text-sm leading-relaxed text-bone/70 sm:block sm:text-base">
-                  <BidiText text={product.description} />
-                </p>
+              {shortDescription && (
+                <div className="hidden max-w-2xl sm:block">
+                  <RichTextView text={product.description} />
+                </div>
               )}
             </div>
           </div>
 
+          {/* Phones have no room beside the title, so more photos swipe here. */}
+          {images.length > 1 && (
+            <ul
+              aria-label="صور المنتج"
+              className="no-scrollbar flex snap-x gap-3 overflow-x-auto lg:hidden"
+            >
+              {images.map((url, index) => (
+                <li
+                  key={url}
+                  className="aspect-[3/4] w-44 shrink-0 snap-start overflow-hidden rounded-lg bg-ink-3"
+                >
+                  {/* biome-ignore lint/performance/noImgElement: already resized on upload */}
+                  <img
+                    src={url}
+                    alt={`${product.name} — صورة ${index + 1}`}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                </li>
+              ))}
+            </ul>
+          )}
+
           <ProductActionsPanel
             productId={product.id}
-            serviceType={serviceKey}
+            ctaLabel={category.ctaLabel}
             deliveryLabel={product.deliveryLabel}
             rentalDuration={product.rentalDuration}
             stock={product.stock}
             convertedUnitMinor={convertedUnitMinor}
             currency={currency}
+            preview={preview}
           />
 
-          {product.description && (
-            <p className="text-sm leading-relaxed text-bone/70 sm:hidden">
-              <BidiText text={product.description} />
-            </p>
+          {shortDescription && (
+            <div className="sm:hidden">
+              <RichTextView text={product.description} />
+            </div>
+          )}
+
+          {!shortDescription && blocks.length > 0 && (
+            <section aria-labelledby="description-heading">
+              <h2
+                id="description-heading"
+                className="mb-3 font-display text-2xl text-tag"
+              >
+                تفاصيل المنتج
+              </h2>
+              <RichTextView text={product.description} />
+            </section>
+          )}
+
+          {product.specs.length > 0 && (
+            <section aria-labelledby="specs-heading">
+              <h2
+                id="specs-heading"
+                className="mb-3 font-display text-2xl text-tag"
+              >
+                معلومات المنتج
+              </h2>
+              <dl className="panel divide-y divide-bone/10 px-4 text-sm">
+                {product.specs.map((spec, index) => (
+                  <div
+                    // biome-ignore lint/suspicious/noArrayIndexKey: two facts may share a name
+                    key={index}
+                    className="grid grid-cols-[2fr_3fr] gap-3 py-2.5"
+                  >
+                    <dt className="text-bone/60">
+                      <BidiText text={spec.label} />
+                    </dt>
+                    <dd className="break-words font-bold">
+                      <BidiText text={spec.value} />
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
           )}
 
           <div className="lg:hidden">
-            <MetadataTiles
-              platform={product.platform}
-              rentalDuration={product.rentalDuration}
-              deliveryLabel={product.deliveryLabel}
-            />
+            <MetadataTiles product={product} />
           </div>
 
-          {/* 3 steps */}
-          <div className="space-y-3 pt-2">
-            <h2 className="font-display text-2xl text-tag">كيف يصلك طلبك؟</h2>
-            <ol className="grid gap-2.5 sm:grid-cols-3 sm:gap-3">
-              {steps.map((s) => (
-                <li
-                  key={s.step}
-                  className="panel flex items-start gap-3 p-3.5 sm:block sm:p-4"
-                >
-                  <span className="stamp inline-flex h-8 w-8 shrink-0 items-center justify-center bg-brand px-0 text-lg text-bone">
-                    {s.step}
-                  </span>
-                  <div className="min-w-0 sm:mt-3">
-                    <h3 className="text-sm font-bold text-bone">{s.title}</h3>
-                    <p className="mt-1 text-xs leading-relaxed text-bone/60">
-                      {s.detail}
-                    </p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </div>
+          {steps.length > 0 && (
+            <div className="space-y-3 pt-2">
+              <h2 className="font-display text-2xl text-tag">كيف يصلك طلبك؟</h2>
+              <ol className="grid gap-2.5 sm:grid-cols-3 sm:gap-3">
+                {steps.map((s, index) => (
+                  <li
+                    // biome-ignore lint/suspicious/noArrayIndexKey: steps are known by their number
+                    key={index}
+                    className="panel flex items-start gap-3 p-3.5 sm:block sm:p-4"
+                  >
+                    <span className="stamp inline-flex h-8 w-8 shrink-0 items-center justify-center bg-brand px-0 text-lg text-bone">
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0 sm:mt-3">
+                      <h3 className="text-sm font-bold text-bone">{s.title}</h3>
+                      {s.detail && (
+                        <p className="mt-1 text-xs leading-relaxed text-bone/60">
+                          {s.detail}
+                        </p>
+                      )}
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
         </div>
       </div>
 

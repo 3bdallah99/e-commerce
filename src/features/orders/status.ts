@@ -50,7 +50,7 @@ export const FULFILLMENT_STATUS_CONFIG: Record<
     stampStyle: "bg-ok text-ink",
   },
   issue: {
-    badge: "يحتاج مراجعة المعرّف",
+    badge: "يحتاج إلى مراجعة البيانات",
     stampStyle: "bg-hot text-bone",
   },
 };

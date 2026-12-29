@@ -1,16 +1,15 @@
-import { getServiceLabel } from "./categories";
 import { GamepadIcon } from "./icons";
 
 export function ProductVisual({
   name,
-  serviceType,
+  categoryName,
   imageUrl,
   aspect = "poster",
   priority = false,
   grayscale = false,
 }: {
   name: string;
-  serviceType: string;
+  categoryName: string;
   imageUrl: string | null;
   aspect?: "poster" | "wide";
   priority?: boolean;
@@ -36,9 +35,7 @@ export function ProductVisual({
       ) : (
         <div className="halftone flex h-full w-full flex-col items-center justify-center gap-3 bg-brand-deep p-6 text-center">
           <GamepadIcon className="h-12 w-12 text-bone" />
-          <span className="font-display text-sm text-bone">
-            {getServiceLabel(serviceType)}
-          </span>
+          <span className="font-display text-sm text-bone">{categoryName}</span>
         </div>
       )}
     </div>

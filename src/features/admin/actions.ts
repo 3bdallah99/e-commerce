@@ -1,88 +1,115 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { randomBytes } from "node:crypto";
+import { and, eq, exists, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { db } from "@/db";
-import { orderItems, orders, products } from "@/db/schema";
+import { categories, orderItems, orders, products } from "@/db/schema";
 import { isValidUuid } from "@/features/cart/cart-cookie";
+import { listProductFields } from "@/features/catalog/queries";
 import { allowedFulfillmentStatuses } from "@/features/orders/status";
-import { AdminForbiddenError, requireAdminSession } from "./auth";
+import { type AdminMutationState, toActionError } from "./action-result";
+import { requireAdminSession } from "./auth";
 import { saveProductFields } from "./product-fields";
 import {
   parseNonNegativeStock,
+  suggestSlug,
   validateAdminProductInput,
   validateFulfillmentInput,
   validateProductFields,
 } from "./validation";
 
-export type AdminMutationState = {
-  ok?: boolean;
-  message?: string;
-};
+function readId(formData: FormData, name: string): string | null {
+  const id = String(formData.get(name) ?? "")
+    .trim()
+    .toLowerCase();
+  return isValidUuid(id) ? id : null;
+}
 
-function handleGuardError(error: unknown): AdminMutationState {
-  if (error instanceof AdminForbiddenError) {
-    return {
-      ok: false,
-      message: "غير مصرّح لك بتنفيذ هذا الإجراء الإداري.",
-    };
-  }
-  console.error("Admin action failed", error);
-  return {
-    ok: false,
-    message:
-      "حدث خطأ أثناء حفظ التعديلات. تحقق من عدم تكرار الرابط المختصر وحاول مجدداً.",
-  };
+/** A product that becomes featured comes after the ones already there. */
+const LAST_FEATURED = sql<number>`(
+  select coalesce(max(${products.featuredPosition}), -1) + 1
+  from ${products} where ${products.featured}
+)`;
+
+/** Shows a change in the store and in the dashboard straight away. */
+function refreshProducts() {
+  revalidatePath("/", "layout");
+}
+
+function readProductForm(formData: FormData, slug: string) {
+  return validateAdminProductInput({
+    slug,
+    name: formData.get("name"),
+    description: formData.get("description"),
+    serviceType: formData.get("serviceType"),
+    gameTitle: formData.get("gameTitle"),
+    platform: formData.get("platform"),
+    deliveryLabel: formData.get("deliveryLabel"),
+    rentalDuration: formData.get("rentalDuration"),
+    imageUrl: formData.get("imageUrl"),
+    extraImages: formData.get("extraImages"),
+    bannerUrl: formData.get("bannerUrl"),
+    specs: formData.get("specs"),
+    warranty: formData.get("warranty"),
+    deliverySteps: formData.get("deliverySteps"),
+    priceSar: formData.get("priceSar"),
+    stock: formData.get("stock"),
+    featured: formData.get("featured"),
+    active: formData.get("active"),
+  });
+}
+
+async function findCategory(slug: string) {
+  const [category] = await db
+    .select({ hidden: categories.hidden })
+    .from(categories)
+    .where(eq(categories.slug, slug))
+    .limit(1);
+  return category;
+}
+
+const NO_CATEGORY = { ok: false, message: "اختر قسماً للمنتج." };
+
+function randomSlugEnd() {
+  return randomBytes(3).toString("hex");
 }
 
 export async function createProductAdminAction(
   _prevState: AdminMutationState,
   formData: FormData,
 ): Promise<AdminMutationState> {
+  let createdId: string;
   try {
     await requireAdminSession();
 
-    const parsed = validateAdminProductInput({
-      slug: formData.get("slug"),
-      name: formData.get("name"),
-      description: formData.get("description"),
-      serviceType: formData.get("serviceType"),
-      gameTitle: formData.get("gameTitle"),
-      platform: formData.get("platform"),
-      deliveryLabel: formData.get("deliveryLabel"),
-      rentalDuration: formData.get("rentalDuration"),
-      imageUrl: formData.get("imageUrl"),
-      bannerUrl: formData.get("bannerUrl"),
-      priceSar: formData.get("priceSar"),
-      stock: formData.get("stock"),
-      featured: formData.get("featured"),
-      active: formData.get("active"),
-    });
-
-    if (!parsed.ok) {
-      return { ok: false, message: parsed.error };
-    }
+    const typedSlug = String(formData.get("slug") ?? "").trim();
+    const name = String(formData.get("name") ?? "");
+    const parsed = readProductForm(
+      formData,
+      typedSlug || suggestSlug(name, randomSlugEnd()),
+    );
+    if (!parsed.ok) return { ok: false, message: parsed.error };
 
     const fields = validateProductFields(formData.get("fields"));
     if (!fields.ok) return { ok: false, message: fields.error };
+    if (!(await findCategory(parsed.data.serviceType))) return NO_CATEGORY;
 
-    await db.transaction(async (tx) => {
+    createdId = await db.transaction(async (tx) => {
       const [created] = await tx
         .insert(products)
-        .values(parsed.data)
+        .values({ ...parsed.data, featuredPosition: LAST_FEATURED })
         .returning({ id: products.id });
       await saveProductFields(tx, created.id, fields.data);
+      return created.id;
     });
-
-    revalidatePath("/", "layout");
-    revalidatePath("/admin");
-    return {
-      ok: true,
-      message: `تمت إضافة "${parsed.data.name}" إلى الكتالوج بنجاح.`,
-    };
   } catch (error) {
-    return handleGuardError(error);
+    return toActionError(error);
   }
+
+  refreshProducts();
+  redirect(`/admin/products/${createdId}?saved=1`);
 }
 
 export async function updateProductAdminAction(
@@ -92,89 +119,144 @@ export async function updateProductAdminAction(
   try {
     await requireAdminSession();
 
-    const productId = String(formData.get("productId") ?? "")
-      .trim()
-      .toLowerCase();
-    if (!isValidUuid(productId)) {
-      return { ok: false, message: "معرّف المنتج غير صالح." };
-    }
+    const productId = readId(formData, "productId");
+    if (!productId) return { ok: false, message: "معرّف المنتج غير صالح." };
 
-    const parsed = validateAdminProductInput({
-      slug: formData.get("slug"),
-      name: formData.get("name"),
-      description: formData.get("description"),
-      serviceType: formData.get("serviceType"),
-      gameTitle: formData.get("gameTitle"),
-      platform: formData.get("platform"),
-      deliveryLabel: formData.get("deliveryLabel"),
-      rentalDuration: formData.get("rentalDuration"),
-      imageUrl: formData.get("imageUrl"),
-      bannerUrl: formData.get("bannerUrl"),
-      priceSar: formData.get("priceSar"),
-      stock: formData.get("stock"),
-      featured: formData.get("featured"),
-      active: formData.get("active"),
-    });
+    const [current] = await db
+      .select({
+        slug: products.slug,
+        archivedAt: products.archivedAt,
+        featured: products.featured,
+      })
+      .from(products)
+      .where(eq(products.id, productId))
+      .limit(1);
+    if (!current) return { ok: false, message: "لم نعثر على هذا المنتج." };
 
-    if (!parsed.ok) {
-      return { ok: false, message: parsed.error };
+    const typedSlug = String(formData.get("slug") ?? "").trim();
+    const parsed = readProductForm(formData, typedSlug || current.slug);
+    if (!parsed.ok) return { ok: false, message: parsed.error };
+    if (current.archivedAt && parsed.data.active) {
+      return {
+        ok: false,
+        message: "هذا المنتج مؤرشف. استعده من الأرشيف قبل نشره.",
+      };
     }
 
     const fields = validateProductFields(formData.get("fields"));
     if (!fields.ok) return { ok: false, message: fields.error };
+    const category = await findCategory(parsed.data.serviceType);
+    if (!category) return NO_CATEGORY;
 
-    const found = await db.transaction(async (tx) => {
-      const [updated] = await tx
+    // Orders may have come in while the page was open. Unless the admin typed
+    // a new stock count, keep the one in the database.
+    const { stock, ...changes } = parsed.data;
+    const stockChanged =
+      parseNonNegativeStock(formData.get("initialStock")) !== stock;
+
+    await db.transaction(async (tx) => {
+      await tx
         .update(products)
-        .set(parsed.data)
-        .where(eq(products.id, productId))
-        .returning({ id: products.id });
-      if (!updated) return false;
-      await saveProductFields(tx, updated.id, fields.data);
-      return true;
+        .set({
+          ...changes,
+          ...(stockChanged && { stock }),
+          ...(changes.featured &&
+            !current.featured && { featuredPosition: LAST_FEATURED }),
+        })
+        .where(eq(products.id, productId));
+      await saveProductFields(tx, productId, fields.data);
     });
-    if (!found) return { ok: false, message: "لم نعثر على هذا المنتج." };
 
-    revalidatePath("/", "layout");
-    revalidatePath(`/products/${parsed.data.slug}`);
-    revalidatePath("/admin");
+    refreshProducts();
     return {
       ok: true,
-      message: "تم حفظ تعديلات المنتج بنجاح.",
+      message: !parsed.data.active
+        ? "تم الحفظ. المنتج مخفي عن العملاء حتى تنشره."
+        : category.hidden
+          ? "تم الحفظ، لكن العملاء لا يرون المنتج لأن قسمه مخفي."
+          : "تم الحفظ، والتعديلات ظاهرة الآن في المتجر.",
     };
   } catch (error) {
-    return handleGuardError(error);
+    return toActionError(error);
   }
 }
 
-export async function quickAdjustProductAdminAction(formData: FormData) {
+/** Copies a product with its questions into a new hidden draft. */
+export async function duplicateProductAdminAction(formData: FormData) {
   await requireAdminSession();
+  const productId = readId(formData, "productId");
+  if (!productId) return;
 
-  const productId = String(formData.get("productId") ?? "")
-    .trim()
-    .toLowerCase();
-  if (!isValidUuid(productId)) return;
+  const copyId = await db.transaction(async (tx) => {
+    const [source] = await tx
+      .select()
+      .from(products)
+      .where(eq(products.id, productId))
+      .limit(1);
+    if (!source) return null;
 
-  const mode = String(formData.get("mode") ?? "").trim();
+    const { id: _id, createdAt: _createdAt, ...values } = source;
+    const [copy] = await tx
+      .insert(products)
+      .values({
+        ...values,
+        name: `${source.name.slice(0, 150)} (نسخة)`,
+        slug: `${source.slug.slice(0, 80).replace(/-+$/, "")}-${randomSlugEnd()}`,
+        active: false,
+        featured: false,
+        archivedAt: null,
+      })
+      .returning({ id: products.id });
 
-  if (mode === "set-stock") {
+    const fields = await listProductFields([productId], tx);
+    await saveProductFields(
+      tx,
+      copy.id,
+      (fields.get(productId) ?? []).map((field) => ({ ...field, id: null })),
+    );
+    return copy.id;
+  });
+  if (!copyId) return;
+
+  refreshProducts();
+  redirect(`/admin/products/${copyId}?copied=1`);
+}
+
+/** Puts a product away, or brings it back as a hidden draft. */
+export async function setProductArchivedAdminAction(formData: FormData) {
+  await requireAdminSession();
+  const productId = readId(formData, "productId");
+  if (!productId) return;
+
+  const archive = formData.get("archived") === "true";
+  await db
+    .update(products)
+    .set(
+      archive
+        ? { archivedAt: new Date(), active: false, featured: false }
+        : { archivedAt: null },
+    )
+    .where(eq(products.id, productId));
+  refreshProducts();
+}
+
+export async function setProductStockAdminAction(
+  _prevState: AdminMutationState,
+  formData: FormData,
+): Promise<AdminMutationState> {
+  try {
+    await requireAdminSession();
+    const productId = readId(formData, "productId");
     const stock = parseNonNegativeStock(formData.get("stock"));
-    if (stock === null) return;
+    if (!productId || stock === null) {
+      return { ok: false, message: "اكتب عدداً صحيحاً، 0 أو أكثر." };
+    }
     await db.update(products).set({ stock }).where(eq(products.id, productId));
-  } else if (mode === "toggle-active") {
-    await db
-      .update(products)
-      .set({ active: sql`not ${products.active}` })
-      .where(eq(products.id, productId));
-  } else if (mode === "toggle-featured") {
-    await db
-      .update(products)
-      .set({ featured: sql`not ${products.featured}` })
-      .where(eq(products.id, productId));
+    refreshProducts();
+    return { ok: true, message: "تم الحفظ" };
+  } catch (error) {
+    return toActionError(error);
   }
-
-  revalidatePath("/", "layout");
-  revalidatePath("/admin");
 }
 
 export async function updateOrderFulfillmentAdminAction(
@@ -184,12 +266,8 @@ export async function updateOrderFulfillmentAdminAction(
   try {
     await requireAdminSession();
 
-    const orderId = String(formData.get("orderId") ?? "")
-      .trim()
-      .toLowerCase();
-    if (!isValidUuid(orderId)) {
-      return { ok: false, message: "معرّف الطلب غير صالح." };
-    }
+    const orderId = readId(formData, "orderId");
+    if (!orderId) return { ok: false, message: "معرّف الطلب غير صالح." };
 
     const parsed = validateFulfillmentInput({
       fulfillmentStatus: formData.get("fulfillmentStatus"),
@@ -203,7 +281,20 @@ export async function updateOrderFulfillmentAdminAction(
     }
 
     const [order] = await db
-      .select({ status: orders.status })
+      .select({
+        status: orders.status,
+        hasRental: exists(
+          db
+            .select({ one: sql`1` })
+            .from(orderItems)
+            .where(
+              and(
+                eq(orderItems.orderId, orders.id),
+                eq(orderItems.saleKind, "rental"),
+              ),
+            ),
+        ).mapWith(Boolean),
+      })
       .from(orders)
       .where(eq(orders.id, orderId))
       .limit(1);
@@ -223,6 +314,18 @@ export async function updateOrderFulfillmentAdminAction(
       return {
         ok: false,
         message: "لا يمكن بدء مدة التأجير قبل تأكيد الدفع.",
+      };
+    }
+
+    // The customer is told when the rental ends, and the store has to know it.
+    if (
+      order.hasRental &&
+      parsed.data.fulfillmentStatus === "fulfilled" &&
+      !parsed.data.rentalExpiresAt
+    ) {
+      return {
+        ok: false,
+        message: "حدد موعد انتهاء الإيجار قبل تسليم الطلب.",
       };
     }
 
@@ -247,27 +350,25 @@ export async function updateOrderFulfillmentAdminAction(
       };
     }
 
-    revalidatePath("/admin");
+    revalidatePath("/admin", "layout");
     revalidatePath("/account");
     revalidatePath("/orders");
     revalidatePath(`/orders/${orderId}`);
 
     return {
       ok: true,
-      message: "تم تحديث حالة الشحن / التسليم الرقمي للطلب بنجاح.",
+      message: "تم حفظ حالة الطلب.",
     };
   } catch (error) {
-    return handleGuardError(error);
+    return toActionError(error);
   }
 }
 
 export async function cancelUnpaidOrderAdminAction(formData: FormData) {
   await requireAdminSession();
 
-  const orderId = String(formData.get("orderId") ?? "")
-    .trim()
-    .toLowerCase();
-  if (!isValidUuid(orderId)) return;
+  const orderId = readId(formData, "orderId");
+  if (!orderId) return;
 
   await db.transaction(async (tx) => {
     const [cancelled] = await tx
@@ -299,8 +400,4 @@ export async function cancelUnpaidOrderAdminAction(formData: FormData) {
   });
 
   revalidatePath("/", "layout");
-  revalidatePath("/admin");
-  revalidatePath("/account");
-  revalidatePath("/orders");
-  revalidatePath(`/orders/${orderId}`);
 }

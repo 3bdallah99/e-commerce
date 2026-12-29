@@ -16,7 +16,13 @@ const INITIAL_SIGN_IN: SignInActionState = {};
 const INITIAL_SIGN_UP: SignUpActionState = {};
 const INITIAL_CLAIM: ClaimOrderActionState = {};
 
-export function SignInForm({ nextPath }: { nextPath: string }) {
+export function SignInForm({
+  nextPath,
+  storeName,
+}: {
+  nextPath: string;
+  storeName: string;
+}) {
   const [state, formAction, isPending] = useActionState(
     signInAction,
     INITIAL_SIGN_IN,
@@ -32,7 +38,7 @@ export function SignInForm({ nextPath }: { nextPath: string }) {
       <div className="space-y-2">
         <span className="stamp bg-brand text-sm text-bone">دخول الأعضاء</span>
         <h1 className="font-display text-3xl text-bone sm:text-4xl">
-          <span className="marker">تسجيل الدخول إلى بلاي فولت</span>
+          <span className="marker">تسجيل الدخول إلى {storeName}</span>
         </h1>
         <p className="text-xs leading-relaxed text-bone/65 sm:text-sm">
           ادخل لمتابعة طلبات الشحن والأكواد والحسابات المستأجرة عبر جميع أجهزتك.
@@ -113,7 +119,13 @@ export function SignInForm({ nextPath }: { nextPath: string }) {
   );
 }
 
-export function SignUpForm({ nextPath }: { nextPath: string }) {
+export function SignUpForm({
+  nextPath,
+  storeName,
+}: {
+  nextPath: string;
+  storeName: string;
+}) {
   const [state, formAction, isPending] = useActionState(
     signUpAction,
     INITIAL_SIGN_UP,
@@ -129,7 +141,7 @@ export function SignUpForm({ nextPath }: { nextPath: string }) {
       <div className="space-y-2">
         <span className="stamp bg-tag text-sm text-ink">حساب جديد</span>
         <h1 className="font-display text-3xl text-bone sm:text-4xl">
-          <span className="marker">أنشئ حسابك في بلاي فولت</span>
+          <span className="marker">أنشئ حسابك في {storeName}</span>
         </h1>
         <p className="text-xs leading-relaxed text-bone/65 sm:text-sm">
           احفظ سجل طلباتك وأكوادك الرقمية وتفاصيل الحسابات المستأجرة للوصول

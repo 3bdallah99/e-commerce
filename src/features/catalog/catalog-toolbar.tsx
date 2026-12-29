@@ -1,12 +1,12 @@
 import Form from "next/form";
 import Link from "next/link";
+import type { Game } from "@/features/appearance/settings";
 import { BidiText } from "./bidi-text";
-import { SERVICE_LABELS, SERVICE_TYPES, type ServiceType } from "./categories";
+import type { CategoryLink } from "./categories";
 import {
   buildCatalogHref,
   type CatalogFilters,
   hasActiveFilters,
-  QUICK_GAME_FILTERS,
   SORT_KEYS,
   SORT_LABELS,
 } from "./filters";
@@ -17,13 +17,20 @@ export function CatalogToolbar({
   totalActiveCount,
   matchedCount,
   serviceCounts,
+  categories,
+  games,
+  searchHint,
 }: {
   filters: CatalogFilters;
   totalActiveCount: number;
   matchedCount: number;
-  serviceCounts: Partial<Record<ServiceType, number>>;
+  serviceCounts: Record<string, number>;
+  categories: readonly CategoryLink[];
+  games: readonly Game[];
+  searchHint: string;
 }) {
   const filtersActive = hasActiveFilters(filters);
+  const gameButtons = games.filter(({ hidden }) => !hidden);
 
   return (
     <div className="panel mb-8 space-y-4 p-3.5 sm:p-5">
@@ -52,7 +59,7 @@ export function CatalogToolbar({
               type="search"
               name="q"
               defaultValue={filters.q}
-              placeholder="ابحث عن V-Bucks أو موبايل ليجندز أو حساب…"
+              placeholder={searchHint}
               aria-label="ابحث في المتجر"
               className="field min-h-11 w-full scroll-mt-32 py-2.5 ps-10 pe-3.5 text-base sm:text-sm lg:scroll-mt-48"
             />
@@ -119,41 +126,43 @@ export function CatalogToolbar({
           </span>
         </Link>
 
-        {SERVICE_TYPES.map((service) => (
+        {categories.map(({ slug, name }) => (
           <Link
-            key={service}
-            href={buildCatalogHref(filters, { service })}
+            key={slug}
+            href={buildCatalogHref(filters, { service: slug })}
             scroll={false}
-            data-active={filters.service === service}
+            data-active={filters.service === slug}
             className="chip min-h-10 shrink-0 px-4 py-2 text-sm"
           >
-            <span>{SERVICE_LABELS[service]}</span>
+            <span>{name}</span>
             <span className="font-display text-xs opacity-70">
-              {serviceCounts[service] ?? 0}
+              {serviceCounts[slug] ?? 0}
             </span>
           </Link>
         ))}
       </div>
 
       {/* Quick game filters */}
-      <div className="no-scrollbar -mx-1 flex flex-nowrap items-center gap-2 overflow-x-auto px-1 py-0.5 lg:mx-0 lg:flex-wrap lg:overflow-visible">
-        <span className="shrink-0 font-display text-base text-tag">
-          الألعاب
-        </span>
-        {QUICK_GAME_FILTERS.map((item) => (
-          <Link
-            key={item.key}
-            href={buildCatalogHref(filters, {
-              game: filters.game === item.key ? null : item.key,
-            })}
-            scroll={false}
-            data-active={filters.game === item.key}
-            className="chip min-h-9 shrink-0 px-3 py-1 text-xs"
-          >
-            <BidiText text={item.label} />
-          </Link>
-        ))}
-      </div>
+      {gameButtons.length > 0 && (
+        <div className="no-scrollbar -mx-1 flex flex-nowrap items-center gap-2 overflow-x-auto px-1 py-0.5 lg:mx-0 lg:flex-wrap lg:overflow-visible">
+          <span className="shrink-0 font-display text-base text-tag">
+            الألعاب
+          </span>
+          {gameButtons.map((item) => (
+            <Link
+              key={item.key}
+              href={buildCatalogHref(filters, {
+                game: filters.game === item.key ? null : item.key,
+              })}
+              scroll={false}
+              data-active={filters.game === item.key}
+              className="chip min-h-9 shrink-0 px-3 py-1 text-xs"
+            >
+              <BidiText text={item.label} />
+            </Link>
+          ))}
+        </div>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-bone/60">
         <p>

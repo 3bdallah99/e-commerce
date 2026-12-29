@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { DEFAULT_SETTINGS, type Game } from "@/features/appearance/settings";
 import {
   buildCatalogHref,
   countProductsByService,
@@ -8,6 +9,12 @@ import {
   parseCatalogFilters,
 } from "./filters";
 
+const GAMES = DEFAULT_SETTINGS.games.list;
+const CATEGORY_SLUGS = ["topup", "rental", "game"];
+const topup = { name: "شحن العملات" };
+const rental = { name: "تأجير الحسابات" };
+const game = { name: "ألعاب رقمية" };
+
 const sampleCatalog: FilterableProduct[] = [
   {
     id: "1",
@@ -15,6 +22,7 @@ const sampleCatalog: FilterableProduct[] = [
     name: "شحن 13500 عملة V-Bucks فورتنايت",
     description: "باقة شحن فوري رسمية",
     serviceType: "topup",
+    category: topup,
     gameTitle: "Fortnite",
     platform: "جميع المنصات",
     priceMinor: 31900,
@@ -27,6 +35,7 @@ const sampleCatalog: FilterableProduct[] = [
     name: "تأجير حساب Steam شامل",
     description: "مكتبة ألعاب حاسوب لمدة أسبوعين",
     serviceType: "rental",
+    category: rental,
     gameTitle: "Steam",
     platform: "PC / Steam",
     priceMinor: 7900,
@@ -39,6 +48,7 @@ const sampleCatalog: FilterableProduct[] = [
     name: "تأجير حساب فورتنايت نادر",
     description: "سكنات نادرة لمدة 7 أيام",
     serviceType: "rental",
+    category: rental,
     gameTitle: "Fortnite",
     platform: "PC / PS5 / Xbox",
     priceMinor: 6900,
@@ -51,6 +61,7 @@ const sampleCatalog: FilterableProduct[] = [
     name: "لعبة EA Sports FC الكاملة",
     description: "نسخة رقمية كاملة",
     serviceType: "game",
+    category: game,
     gameTitle: "EA Sports FC",
     platform: "PS5 / PC",
     priceMinor: 21900,
@@ -61,13 +72,17 @@ const sampleCatalog: FilterableProduct[] = [
 
 describe("parseCatalogFilters", () => {
   it("falls back safely when query params are invalid or untrusted", () => {
-    const parsed = parseCatalogFilters({
-      q: "   فورتنايت   ",
-      service: "invalid-service",
-      game: "unknown-game",
-      sort: "random-order",
-      inStock: "nope",
-    });
+    const parsed = parseCatalogFilters(
+      {
+        q: "   فورتنايت   ",
+        service: "invalid-service",
+        game: "unknown-game",
+        sort: "random-order",
+        inStock: "nope",
+      },
+      CATEGORY_SLUGS,
+      GAMES,
+    );
 
     expect(parsed).toEqual({
       q: "فورتنايت",
@@ -79,13 +94,17 @@ describe("parseCatalogFilters", () => {
   });
 
   it("accepts valid service, quick game, sort, and stock flags", () => {
-    const parsed = parseCatalogFilters({
-      q: ["V-Bucks", "PS5"],
-      service: "RENTAL",
-      game: "FORTNITE",
-      sort: "price-asc",
-      inStock: "1",
-    });
+    const parsed = parseCatalogFilters(
+      {
+        q: ["V-Bucks", "PS5"],
+        service: "RENTAL",
+        game: "FORTNITE",
+        sort: "price-asc",
+        inStock: "1",
+      },
+      CATEGORY_SLUGS,
+      GAMES,
+    );
 
     expect(parsed).toEqual({
       q: "V-Bucks",
@@ -99,6 +118,11 @@ describe("parseCatalogFilters", () => {
 });
 
 describe("filterAndSortProducts", () => {
+  it("shows everything for a category that is hidden or gone", () => {
+    const filters = parseCatalogFilters({ service: "rental" }, ["topup"]);
+    expect(filterAndSortProducts(sampleCatalog, filters)).toHaveLength(4);
+  });
+
   it("places available featured items first and out-of-stock items last in featured sort", () => {
     const result = filterAndSortProducts(
       sampleCatalog,
@@ -111,7 +135,7 @@ describe("filterAndSortProducts", () => {
   it("filters by serviceType and excludes zero-stock offers when inStock is enabled", () => {
     const result = filterAndSortProducts(
       sampleCatalog,
-      parseCatalogFilters({ service: "rental", inStock: "1" }),
+      parseCatalogFilters({ service: "rental", inStock: "1" }, CATEGORY_SLUGS),
     );
     expect(result.map((p) => p.slug)).toEqual(["fortnite-vip-rental"]);
   });
@@ -119,7 +143,8 @@ describe("filterAndSortProducts", () => {
   it("filters across both top-ups and rentals when selecting a quick game chip", () => {
     const fortniteItems = filterAndSortProducts(
       sampleCatalog,
-      parseCatalogFilters({ game: "fortnite" }),
+      parseCatalogFilters({ game: "fortnite" }, [], GAMES),
+      GAMES,
     );
     expect(fortniteItems.map((p) => p.slug)).toEqual([
       "fortnite-vbucks-13500",
@@ -127,15 +152,65 @@ describe("filterAndSortProducts", () => {
     ]);
   });
 
+  it.each(["EA SPORTS FC 25", "EA FC 26", "FC 27"])(
+    "finds %s under the football button and by its Arabic name",
+    (gameTitle) => {
+      const catalog = [
+        { ...sampleCatalog[3], name: "نقاط اللعبة", gameTitle },
+        sampleCatalog[0],
+      ];
+      for (const raw of [{ game: "fc" }, { q: "كرة القدم" }]) {
+        const filters = parseCatalogFilters(raw, [], GAMES);
+        expect(filterAndSortProducts(catalog, filters, GAMES)).toEqual([
+          catalog[0],
+        ]);
+      }
+    },
+  );
+
+  it("finds a game the admin added, by any of its names", () => {
+    const added: Game = {
+      key: "steam",
+      label: "ستيم • Steam",
+      match: ["valve", "STEAM"],
+      words: "بخار",
+      hidden: false,
+    };
+    const games = [...GAMES, added];
+    const find = (raw: Record<string, string>) =>
+      filterAndSortProducts(
+        sampleCatalog,
+        parseCatalogFilters(raw, [], games),
+        games,
+      ).map(({ slug }) => slug);
+
+    expect(find({ game: "steam" })).toEqual(["steam-rental-14d"]);
+    expect(find({ q: "بخار" })).toEqual(["steam-rental-14d"]);
+    expect(find({ q: "ستيم" })).toEqual(["steam-rental-14d"]);
+  });
+
+  it("keeps a game without a button for searching only", () => {
+    const games = GAMES.map((game) => ({ ...game, hidden: true }));
+    expect(
+      parseCatalogFilters({ game: "fortnite" }, [], games).game,
+    ).toBeNull();
+    const filters = parseCatalogFilters({ q: "فيبوكس" }, [], games);
+    expect(filterAndSortProducts(sampleCatalog, filters, games)).toHaveLength(
+      2,
+    );
+  });
+
   it.each([
     ["فورت نايت", ["fortnite-vbucks-13500", "fortnite-vip-rental"]],
     ["١٣٥٠٠", ["fortnite-vbucks-13500"]],
     ["Fortnite 13500", ["fortnite-vbucks-13500"]],
+    ["تاجير الحسابات", ["fortnite-vip-rental", "steam-rental-14d"]],
     ["zzz", []],
   ])("finds %j however the customer spells it", (q, slugs) => {
     const found = filterAndSortProducts(
       sampleCatalog,
       parseCatalogFilters({ q }),
+      GAMES,
     );
     expect(found.map((product) => product.slug)).toEqual(slugs);
   });

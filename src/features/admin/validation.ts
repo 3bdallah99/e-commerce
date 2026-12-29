@@ -1,12 +1,20 @@
+import type { DeliveryStep, ProductSpec } from "@/db/schema";
 import { isValidUuid } from "@/features/cart/cart-cookie";
-import { isServiceType, type ServiceType } from "@/features/catalog/categories";
 import type { ProductField } from "@/features/catalog/field-answers";
+import { MAX_PRODUCT_IMAGES } from "@/features/catalog/product-images";
+import { findBlanks } from "@/features/orders/delivery-message";
 import {
   type FulfillmentStatusKey,
   isFulfillmentStatus,
 } from "@/features/orders/status";
+import { MAX } from "./order-settings/limits";
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+/** True for the English part of a link, such as `gift-cards`. */
+export function isSlug(value: string): boolean {
+  return SLUG_PATTERN.test(value);
+}
+
 const SAR_DECIMAL_PATTERN = /^(\d{1,6})(?:\.(\d{1,2}))?$/;
 
 /**
@@ -47,13 +55,18 @@ export type ValidatedProductInput = {
   slug: string;
   name: string;
   description: string;
-  serviceType: ServiceType;
+  /** A category's slug. Only the database knows whether it exists. */
+  serviceType: string;
   gameTitle: string;
   platform: string;
   deliveryLabel: string;
   rentalDuration: string | null;
   imageUrl: string | null;
+  extraImages: string[];
   bannerUrl: string | null;
+  specs: ProductSpec[];
+  warranty: string;
+  deliverySteps: DeliveryStep[];
   priceMinor: number;
   stock: number;
   featured: boolean;
@@ -69,6 +82,80 @@ function isSafePublicAssetPath(path: string): boolean {
   );
 }
 
+export const MAX_DESCRIPTION_LENGTH = 10_000;
+export const MAX_SPECS = 20;
+export const MAX_DELIVERY_STEPS = 6;
+const MAX_SHORT_TEXT = 100;
+const MAX_LONG_TEXT = 300;
+
+function parseJsonList(raw: unknown): unknown[] | null {
+  try {
+    const list: unknown = JSON.parse(String(raw));
+    return Array.isArray(list) ? list : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Reads rows of two texts, such as a fact's name and value, sent as JSON. Rows
+ * left completely empty are dropped. Null when anything else is wrong.
+ */
+function parseTextPairs<First extends string, Second extends string>(
+  raw: unknown,
+  first: { key: First; max: number },
+  second: { key: Second; max: number; optional?: boolean },
+  maxRows: number,
+): Record<First | Second, string>[] | null {
+  const list = parseJsonList(raw);
+  if (!list) return null;
+
+  const rows: Record<First | Second, string>[] = [];
+  for (const item of list) {
+    const values = (item ?? {}) as Record<string, unknown>;
+    const a = values[first.key];
+    const b = values[second.key];
+    if (typeof a !== "string" || typeof b !== "string") return null;
+    const [one, two] = [a.trim(), b.trim()];
+    if (!one && !two) continue;
+    if (!one || (!two && !second.optional)) return null;
+    if (one.length > first.max || two.length > second.max) return null;
+    rows.push({ [first.key]: one, [second.key]: two } as Record<
+      First | Second,
+      string
+    >);
+  }
+  return rows.length <= maxRows ? rows : null;
+}
+
+/** Reads delivery steps sent as JSON. Null when they are not valid. */
+export function parseDeliverySteps(raw: unknown): DeliveryStep[] | null {
+  return parseTextPairs(
+    raw,
+    { key: "title", max: MAX_SHORT_TEXT },
+    { key: "detail", max: MAX_LONG_TEXT, optional: true },
+    MAX_DELIVERY_STEPS,
+  );
+}
+
+/**
+ * Suggests the English part of a link from the English words in
+ * its name. The random end keeps two similar names apart.
+ */
+export function suggestSlug(
+  name: string,
+  random: string,
+  fallback = "product",
+): string {
+  const words = name
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60)
+    .replace(/-+$/, "");
+  return `${/[a-z]/.test(words) ? words : fallback}-${random}`;
+}
+
 export type ProductValidationResult =
   { ok: true; data: ValidatedProductInput } | { ok: false; error: string };
 
@@ -82,6 +169,11 @@ export function validateAdminProductInput(raw: {
   deliveryLabel: unknown;
   rentalDuration: unknown;
   imageUrl: unknown;
+  /** JSON lists; left out means empty. */
+  extraImages?: unknown;
+  specs?: unknown;
+  deliverySteps?: unknown;
+  warranty?: unknown;
   bannerUrl: unknown;
   priceSar: unknown;
   stock: unknown;
@@ -92,7 +184,10 @@ export function validateAdminProductInput(raw: {
     .trim()
     .toLowerCase();
   const name = String(raw.name ?? "").trim();
-  const description = String(raw.description ?? "").trim();
+  // Forms send line breaks as "\r\n", but a text box counts each as one.
+  const description = String(raw.description ?? "")
+    .replace(/\r\n?/g, "\n")
+    .trim();
   const rawService = String(raw.serviceType ?? "")
     .trim()
     .toLowerCase();
@@ -105,7 +200,7 @@ export function validateAdminProductInput(raw: {
   const priceMinor = parseSarToMinor(raw.priceSar);
   const stock = parseNonNegativeStock(raw.stock);
 
-  if (!slug || slug.length > 90 || !SLUG_PATTERN.test(slug)) {
+  if (!slug || slug.length > 90 || !isSlug(slug)) {
     return {
       ok: false,
       error:
@@ -120,24 +215,71 @@ export function validateAdminProductInput(raw: {
     };
   }
 
-  if (!isServiceType(rawService)) {
+  if (!isSlug(rawService)) {
+    return { ok: false, error: "اختر قسماً للمنتج." };
+  }
+
+  // Not every product has a platform or a delivery time, so both can be empty.
+  if (platform.length > 80) {
+    return { ok: false, error: "اسم المنصة طويل. الحد الأقصى 80 حرفاً." };
+  }
+
+  if (deliveryLabel.length > 100) {
     return {
       ok: false,
-      error: "نوع الخدمة المختار غير صالح.",
+      error: "وصف سرعة التسليم طويل. الحد الأقصى 100 حرف.",
     };
   }
 
-  if (!platform || platform.length > 80) {
+  // Refused instead of cut short, so no text is lost without notice.
+  if (description.length > MAX_DESCRIPTION_LENGTH) {
     return {
       ok: false,
-      error: "يرجى تحديد المنصة المدعومة (مثال: Android / iOS أو PS5 / Xbox).",
+      error: `الوصف طويل. الحد الأقصى ${MAX_DESCRIPTION_LENGTH} حرف.`,
     };
   }
 
-  if (!deliveryLabel || deliveryLabel.length > 100) {
+  const warranty = String(raw.warranty ?? "").trim();
+  if (warranty.length > MAX_SHORT_TEXT) {
     return {
       ok: false,
-      error: "يرجى إدخال وصف طريقة التسليم.",
+      error: `نص الضمان طويل. الحد الأقصى ${MAX_SHORT_TEXT} حرف.`,
+    };
+  }
+
+  const specs = parseTextPairs(
+    raw.specs ?? "[]",
+    { key: "label", max: MAX_SHORT_TEXT },
+    { key: "value", max: MAX_LONG_TEXT },
+    MAX_SPECS,
+  );
+  if (!specs) {
+    return {
+      ok: false,
+      error: `اكتب اسم كل معلومة وقيمتها، بحد أقصى ${MAX_SPECS} معلومة.`,
+    };
+  }
+
+  const deliverySteps = parseDeliverySteps(raw.deliverySteps ?? "[]");
+  if (!deliverySteps) {
+    return {
+      ok: false,
+      error: `اكتب عنوان كل خطوة استلام، بحد أقصى ${MAX_DELIVERY_STEPS} خطوات.`,
+    };
+  }
+
+  const extraImages = parseJsonList(raw.extraImages ?? "[]");
+  if (
+    !extraImages ||
+    extraImages.length > MAX_PRODUCT_IMAGES - 1 ||
+    !extraImages.every(
+      (path): path is string =>
+        typeof path === "string" && isSafePublicAssetPath(path),
+    )
+  ) {
+    return {
+      ok: false,
+      error: `صور المنتج غير صالحة. الحد الأقصى ${MAX_PRODUCT_IMAGES} صور.`,
     };
   }
 
@@ -161,8 +303,7 @@ export function validateAdminProductInput(raw: {
   ) {
     return {
       ok: false,
-      error:
-        "مسار الصورة يجب أن يبدأ بـ / داخل مجلد public (مثال: /products/pubg-uc-660.svg).",
+      error: "تعذّر حفظ إحدى الصور. احذفها وارفعها مرة أخرى.",
     };
   }
 
@@ -174,14 +315,18 @@ export function validateAdminProductInput(raw: {
     data: {
       slug,
       name,
-      description: description.slice(0, 1000),
+      description,
       serviceType: rawService,
       gameTitle: gameTitle.slice(0, 80),
       platform,
       deliveryLabel,
       rentalDuration: rentalDurationRaw ? rentalDurationRaw.slice(0, 60) : null,
       imageUrl: imageUrlRaw || null,
+      extraImages,
       bannerUrl: bannerUrlRaw || null,
+      specs,
+      warranty,
+      deliverySteps,
       priceMinor,
       stock,
       featured: toBool(raw.featured),
@@ -199,6 +344,8 @@ const FIELD_TYPES: Record<ProductField["type"], true> = {
   long_text: true,
   number: true,
   select: true,
+  date: true,
+  checkbox: true,
 };
 
 export type ValidatedProductField = Omit<ProductField, "id"> & {
@@ -214,13 +361,8 @@ function isFieldType(value: unknown): value is ProductField["type"] {
 export function validateProductFields(
   raw: unknown,
 ): { ok: true; data: ValidatedProductField[] } | { ok: false; error: string } {
-  let list: unknown;
-  try {
-    list = JSON.parse(String(raw ?? ""));
-  } catch {
-    list = null;
-  }
-  if (!Array.isArray(list) || list.length > MAX_PRODUCT_FIELDS) {
+  const list = parseJsonList(raw ?? "");
+  if (!list || list.length > MAX_PRODUCT_FIELDS) {
     return {
       ok: false,
       error: `أسئلة العميل غير صالحة. الحد الأقصى ${MAX_PRODUCT_FIELDS} أسئلة.`,
@@ -229,19 +371,24 @@ export function validateProductFields(
 
   const data: ValidatedProductField[] = [];
   for (const [index, item] of list.entries()) {
-    const { id, label, type, required, options } = (item ?? {}) as Record<
-      string,
-      unknown
-    >;
+    const { id, label, helpText, type, required, options } = (item ??
+      {}) as Record<string, unknown>;
     const name = typeof label === "string" ? label.trim() : "";
     if (!name || name.length > MAX_LABEL_LENGTH) {
       return {
         ok: false,
-        error: `اكتب نص السؤال ${index + 1} بما لا يزيد على ${MAX_LABEL_LENGTH} حرف.`,
+        error: `اكتب نص الحقل ${index + 1} بما لا يزيد على ${MAX_LABEL_LENGTH} حرف.`,
+      };
+    }
+    const help = typeof helpText === "string" ? helpText.trim() : "";
+    if (help.length > MAX_LONG_TEXT) {
+      return {
+        ok: false,
+        error: `نص المساعدة للحقل ${index + 1} طويل. الحد الأقصى ${MAX_LONG_TEXT} حرف.`,
       };
     }
     if (!isFieldType(type)) {
-      return { ok: false, error: `نوع إجابة السؤال ${index + 1} غير صالح.` };
+      return { ok: false, error: `نوع إجابة الحقل ${index + 1} غير صالح.` };
     }
 
     let choices: string[] = [];
@@ -252,7 +399,7 @@ export function validateProductFields(
       ) {
         return {
           ok: false,
-          error: `أضف من اختيارين إلى ${MAX_OPTIONS} اختياراً للسؤال ${index + 1}.`,
+          error: `أضف من اختيارين إلى ${MAX_OPTIONS} اختياراً للحقل ${index + 1}.`,
         };
       }
       choices = [
@@ -265,7 +412,7 @@ export function validateProductFields(
       ) {
         return {
           ok: false,
-          error: `أضف من اختيارين إلى ${MAX_OPTIONS} اختياراً للسؤال ${index + 1}.`,
+          error: `أضف من اختيارين إلى ${MAX_OPTIONS} اختياراً للحقل ${index + 1}.`,
         };
       }
     }
@@ -273,6 +420,7 @@ export function validateProductFields(
     data.push({
       id: typeof id === "string" && isValidUuid(id) ? id : null,
       label: name,
+      helpText: help,
       type,
       required: required === true,
       options: choices,
@@ -302,9 +450,24 @@ export function validateFulfillmentInput(raw: {
     return { ok: false, error: "حالة التنفيذ المختارة غير صالحة." };
   }
 
+  // Forms send line breaks as "\r\n", but a text box counts each as one.
   const fulfillmentNote = String(raw.fulfillmentNote ?? "")
-    .trim()
-    .slice(0, 2000);
+    .replace(/\r\n?/g, "\n")
+    .trim();
+  // Cutting it short could cut a code the customer paid for.
+  if (fulfillmentNote.length > MAX.note) {
+    return {
+      ok: false,
+      error: `رسالة العميل طويلة. الحد الأقصى ${MAX.note} حرف.`,
+    };
+  }
+  const [blank] = findBlanks(fulfillmentNote);
+  if (blank) {
+    return {
+      ok: false,
+      error: `لم يُحفظ شيء: اكتب ${blank} مكان {${blank}} في رسالة العميل.`,
+    };
+  }
 
   let rentalExpiresAt: Date | null = null;
   const presetDaysStr = String(raw.rentalPresetDays ?? "").trim();

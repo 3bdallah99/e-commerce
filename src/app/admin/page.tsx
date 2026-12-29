@@ -1,22 +1,17 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import {
-  AdminDashboardSkeleton,
-  AdminDashboardView,
-} from "@/features/admin/admin-dashboard-view";
+import { AdminLoading } from "@/features/admin/admin-shell";
+import { OrdersView } from "@/features/admin/orders-view";
 
 export const metadata: Metadata = {
-  title: "لوحة الإدارة",
-  description:
-    "لوحة إدارة بلاي فولت للمنتجات والمخزون وشحن المعرّفات وتأجير الحسابات.",
+  // A layout's title template does not reach the page beside it.
+  title: { absolute: "الطلبات | إدارة المتجر" },
 };
 
-export default function AdminPage({ searchParams }: PageProps<"/admin">) {
+export default function Page({ searchParams }: PageProps<"/admin">) {
   return (
-    <main>
-      <Suspense fallback={<AdminDashboardSkeleton />}>
-        <AdminDashboardView searchParams={searchParams} />
-      </Suspense>
-    </main>
+    <Suspense fallback={<AdminLoading />}>
+      <OrdersView searchParams={searchParams} />
+    </Suspense>
   );
 }

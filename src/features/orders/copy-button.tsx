@@ -3,7 +3,13 @@
 import { useState } from "react";
 import { CheckCircleIcon, LinkCopyIcon } from "@/features/catalog/icons";
 
-export function CopyButton({ value }: { value: string }) {
+export function CopyButton({
+  value,
+  label = "نسخ",
+}: {
+  value: string;
+  label?: string;
+}) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -28,7 +34,7 @@ export function CopyButton({ value }: { value: string }) {
         <LinkCopyIcon className="h-3.5 w-3.5" />
       )}
       <span className={copied ? "text-ok" : ""}>
-        {copied ? "تم النسخ" : "نسخ"}
+        {copied ? "تم النسخ" : label}
       </span>
     </button>
   );

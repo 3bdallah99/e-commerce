@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 import { type Currency, convertFromBase, formatMoney } from "@/lib/money";
 import { BidiText } from "./bidi-text";
-import { getServiceBadge, getServiceBadgeStyle } from "./categories";
+import { CategoryBadge } from "./category-badge";
 import { ClockTimerIcon } from "./icons";
 import { ProductVisual } from "./product-visual";
 import type { CatalogProduct } from "./queries";
@@ -33,7 +33,7 @@ export function ProductCard({
           <div className="relative">
             <ProductVisual
               name={product.name}
-              serviceType={product.serviceType}
+              categoryName={product.category.name}
               imageUrl={product.imageUrl}
               aspect="poster"
               grayscale={outOfStock}
@@ -45,11 +45,11 @@ export function ProductCard({
             />
 
             <div className="absolute top-2 start-2 end-2 flex items-start justify-between gap-1">
-              <span
-                className={`stamp text-xs sm:text-sm ${getServiceBadgeStyle(product.serviceType)}`}
-              >
-                {getServiceBadge(product.serviceType)}
-              </span>
+              <CategoryBadge
+                badge={product.category.badge}
+                color={product.category.color}
+                className="text-xs sm:text-sm"
+              />
 
               {product.rentalDuration && (
                 <span className="stamp inline-flex rotate-2 items-center gap-1 bg-ink text-[11px] text-bone sm:text-xs">

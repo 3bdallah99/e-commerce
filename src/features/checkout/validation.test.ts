@@ -29,4 +29,43 @@ describe("validateCheckoutInput", () => {
       expect(result.fieldErrors.customerPhone).toBeDefined();
     }
   });
+
+  const customer = { customerName: "أحمد علي", customerEmail: "a@example.com" };
+
+  it("saves the phone as a full number for the picked country", () => {
+    const result = validateCheckoutInput({
+      ...customer,
+      customerPhone: "010 1234 5678",
+      phoneCountry: "EG",
+    });
+    expect(result.ok && result.data.customerPhone).toBe("+201012345678");
+  });
+
+  it("asks for a phone only when the admin requires one", () => {
+    const optional = validateCheckoutInput(customer);
+    expect(optional.ok && optional.data.customerPhone).toBe("");
+
+    const required = validateCheckoutInput(customer, {
+      phone: "required",
+      notes: true,
+    });
+    expect(required.ok ? null : required.fieldErrors).toEqual({
+      customerPhone: expect.any(String),
+    });
+  });
+
+  it("does not keep what the admin chose not to ask for", () => {
+    const result = validateCheckoutInput(
+      {
+        ...customer,
+        customerPhone: "not a phone",
+        customerNotes: "ملاحظة",
+      },
+      { phone: "hidden", notes: false },
+    );
+    expect(result.ok && result.data).toMatchObject({
+      customerPhone: "",
+      customerNotes: "",
+    });
+  });
 });
