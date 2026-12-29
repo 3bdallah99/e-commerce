@@ -1,5 +1,5 @@
+import type { Game } from "@/features/appearance/settings";
 import { normalizeForSearch } from "@/lib/arabic";
-import { getServiceLabel, isServiceType, type ServiceType } from "./categories";
 
 export const SORT_KEYS = [
   "featured",
@@ -11,45 +11,18 @@ export const SORT_KEYS = [
 export type SortKey = (typeof SORT_KEYS)[number];
 
 export const SORT_LABELS: Record<SortKey, string> = {
-  featured: "الأكثر طلباً",
+  featured: "المميزة أولاً",
   "price-asc": "الأقل سعراً",
   "price-desc": "الأعلى سعراً",
   "name-asc": "الاسم (أ – ي)",
 };
 
-export const QUICK_GAME_FILTERS = [
-  { key: "fortnite", label: "فورتنايت • Fortnite", match: "fortnite" },
-  { key: "pubg", label: "ببجي موبايل • PUBG Mobile", match: "pubg" },
-  {
-    key: "mlbb",
-    label: "موبايل ليجندز • Mobile Legends",
-    match: "mobile legends",
-  },
-  { key: "playstation", label: "بلايستيشن • PS5", match: "ps5" },
-  { key: "xbox", label: "إكس بوكس • Xbox", match: "xbox" },
-  { key: "fc", label: "كرة القدم • EA FC", match: "fc" },
-] as const;
-
-/**
- * What customers type for games and platforms whose names we store in English.
- * `match` is looked for in the product's name, game and platform.
- */
-const SEARCH_ALIASES = [
-  { match: ["fortnite"], words: "فورتنايت فورت نايت فيبوكس" },
-  { match: ["pubg"], words: "ببجي بوبجي موبايل" },
-  { match: ["mobile legends"], words: "موبايل ليجندز ليجند جواهر" },
-  { match: ["playstation", "ps5", "ps4"], words: "بلايستيشن بلاي ستيشن سوني" },
-  { match: ["xbox"], words: "إكس بوكس إكسبوكس" },
-  { match: ["ea sports fc"], words: "فيفا fifa كرة القدم" },
-  { match: ["gta", "grand theft auto"], words: "قراند جراند جي تي ايه" },
-] as const;
-
-export type QuickGameKey = (typeof QUICK_GAME_FILTERS)[number]["key"];
-
 export type CatalogFilters = {
   q: string;
-  service: ServiceType | null;
-  game: QuickGameKey | null;
+  /** The slug of a category. */
+  service: string | null;
+  /** The key of a game that has a button. */
+  game: string | null;
   sort: SortKey;
   inStock: boolean;
 };
@@ -60,6 +33,7 @@ export type FilterableProduct = {
   name: string;
   description: string;
   serviceType: string;
+  category: { name: string };
   gameTitle: string;
   platform: string;
   priceMinor: number;
@@ -78,12 +52,12 @@ function isSortKey(value: string): value is SortKey {
   return (SORT_KEYS as readonly string[]).includes(value);
 }
 
-function isQuickGameKey(value: string): value is QuickGameKey {
-  return QUICK_GAME_FILTERS.some((item) => item.key === value);
-}
-
 /** Validates and normalizes untrusted URL query parameters on the server. */
-export function parseCatalogFilters(raw: RawSearchParams = {}): CatalogFilters {
+export function parseCatalogFilters(
+  raw: RawSearchParams = {},
+  categorySlugs: readonly string[] = [],
+  games: readonly Game[] = [],
+): CatalogFilters {
   const q = firstString(raw.q).trim().slice(0, 80);
   const rawService = firstString(raw.service).trim().toLowerCase();
   const rawGame = firstString(raw.game).trim().toLowerCase();
@@ -92,8 +66,10 @@ export function parseCatalogFilters(raw: RawSearchParams = {}): CatalogFilters {
 
   return {
     q,
-    service: isServiceType(rawService) ? rawService : null,
-    game: isQuickGameKey(rawGame) ? rawGame : null,
+    service: categorySlugs.includes(rawService) ? rawService : null,
+    game: games.some(({ key, hidden }) => key === rawGame && !hidden)
+      ? rawGame
+      : null,
     sort: isSortKey(rawSort) ? rawSort : "featured",
     inStock: rawStock === "1" || rawStock === "true",
   };
@@ -111,48 +87,60 @@ export function hasActiveFilters(filters: CatalogFilters): boolean {
 
 export function countProductsByService<T extends { serviceType: string }>(
   items: readonly T[],
-): Partial<Record<ServiceType, number>> {
-  const counts: Partial<Record<ServiceType, number>> = {};
+): Record<string, number> {
+  const counts: Record<string, number> = {};
   for (const item of items) {
-    if (isServiceType(item.serviceType)) {
-      counts[item.serviceType] = (counts[item.serviceType] ?? 0) + 1;
-    }
+    counts[item.serviceType] = (counts[item.serviceType] ?? 0) + 1;
   }
   return counts;
+}
+
+/** What tells which game a product is for. */
+function productIdentity(
+  item: Pick<FilterableProduct, "name" | "gameTitle" | "platform">,
+): string {
+  return normalizeForSearch(
+    [item.name, item.gameTitle, item.platform].join(" "),
+  );
+}
+
+export function isForGame(
+  item: Pick<FilterableProduct, "name" | "gameTitle" | "platform">,
+  game: Game,
+): boolean {
+  const identity = productIdentity(item);
+  return game.match.some((name) => identity.includes(normalizeForSearch(name)));
 }
 
 export function filterAndSortProducts<T extends FilterableProduct>(
   items: readonly T[],
   filters: CatalogFilters,
+  games: readonly Game[] = [],
 ): T[] {
   const words = normalizeForSearch(filters.q).split(/\s+/).filter(Boolean);
-  const gameFilter = filters.game
-    ? QUICK_GAME_FILTERS.find((g) => g.key === filters.game)
-    : null;
+  const gameFilter = games.find(({ key }) => key === filters.game);
 
   const filtered = items.filter((item) => {
     if (filters.service && item.serviceType !== filters.service) return false;
     if (filters.inStock && item.stock <= 0) return false;
 
-    const identity = normalizeForSearch(
-      [item.name, item.gameTitle, item.platform].join(" "),
-    );
-    const searchable = [
-      identity,
-      normalizeForSearch(
-        [item.description, getServiceLabel(item.serviceType), item.slug].join(
-          " ",
-        ),
-      ),
-    ].join(" ");
-
-    if (gameFilter && !searchable.includes(gameFilter.match)) return false;
+    if (gameFilter && !isForGame(item, gameFilter)) return false;
     if (words.length === 0) return true;
 
-    const aliases = SEARCH_ALIASES.filter(({ match }) =>
-      match.some((name) => identity.includes(name)),
-    ).map(({ words }) => normalizeForSearch(words));
-    const text = [searchable, ...aliases].join(" ");
+    // Customers write in Arabic what products name in English.
+    const text = [
+      productIdentity(item),
+      normalizeForSearch(
+        [
+          item.description,
+          item.category.name,
+          item.slug,
+          ...games
+            .filter((game) => isForGame(item, game))
+            .flatMap((game) => [game.label, game.words]),
+        ].join(" "),
+      ),
+    ].join(" ");
     return words.every((word) => text.includes(word));
   });
 

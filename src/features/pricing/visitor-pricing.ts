@@ -49,6 +49,13 @@ async function refreshRates() {
   }
 }
 
+/** The visitor's two-letter country code, or null when it is not known. */
+export async function getVisitorCountry(): Promise<string | null> {
+  const devCountry =
+    process.env.NODE_ENV === "development" ? process.env.DEV_COUNTRY : null;
+  return detectCountry(await headers()) ?? (devCountry || null);
+}
+
 /**
  * The currency for this visitor and its rate from the base currency.
  * Falls back to the base currency when no safe rate is available.
@@ -57,10 +64,7 @@ export async function getVisitorPricing(): Promise<{
   currency: Currency;
   rate: number;
 }> {
-  const devCountry =
-    process.env.NODE_ENV === "development" ? process.env.DEV_COUNTRY : null;
-  const country = detectCountry(await headers()) ?? (devCountry || null);
-  const currency = currencyForCountry(country);
+  const currency = currencyForCountry(await getVisitorCountry());
   const base = { currency: BASE_CURRENCY, rate: 1 } as const;
   if (currency === BASE_CURRENCY) return base;
 

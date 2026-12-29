@@ -5,36 +5,18 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { db } from "@/db";
 import { products } from "@/db/schema";
+import { isOnSale } from "@/features/catalog/queries";
 import {
   CART_COOKIE_NAME,
-  type CartEntry,
   countCartUnits,
   isValidUuid,
   MAX_QTY_PER_ITEM,
   parseCartCookie,
   removeCartEntry,
-  serializeCartCookie,
   setCartEntryQuantity,
   upsertCartEntry,
 } from "./cart-cookie";
-
-const THIRTY_DAYS_SECONDS = 30 * 24 * 60 * 60;
-
-async function writeCartCookie(entries: readonly CartEntry[]) {
-  const cookieStore = await cookies();
-  if (entries.length === 0) {
-    cookieStore.delete(CART_COOKIE_NAME);
-    return;
-  }
-
-  cookieStore.set(CART_COOKIE_NAME, serializeCartCookie(entries), {
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: THIRTY_DAYS_SECONDS,
-  });
-}
+import { writeCartCookie } from "./write-cart-cookie";
 
 export type AddToCartResult = {
   ok: boolean;
@@ -62,7 +44,7 @@ export async function addToCart(
   const [product] = await db
     .select({ id: products.id, stock: products.stock })
     .from(products)
-    .where(and(eq(products.id, cleanId), eq(products.active, true)))
+    .where(and(eq(products.id, cleanId), isOnSale))
     .limit(1);
 
   if (!product || product.stock <= 0) {
@@ -108,7 +90,7 @@ export async function updateCartLineQuantityAction(formData: FormData) {
   const [product] = await db
     .select({ stock: products.stock })
     .from(products)
-    .where(and(eq(products.id, rawId), eq(products.active, true)))
+    .where(and(eq(products.id, rawId), isOnSale))
     .limit(1);
 
   const updated = setCartEntryQuantity(

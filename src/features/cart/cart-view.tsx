@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { BidiText } from "@/features/catalog/bidi-text";
-import {
-  getServiceBadge,
-  getServiceBadgeStyle,
-} from "@/features/catalog/categories";
+import { getCategoryHref } from "@/features/catalog/categories";
+import { CategoryBadge } from "@/features/catalog/category-badge";
 import { ExchangeRateNotice } from "@/features/catalog/exchange-rate-notice";
 import {
   ArrowBackIcon,
@@ -14,6 +12,7 @@ import {
   ShoppingBagIcon,
   TrashIcon,
 } from "@/features/catalog/icons";
+import { listVisibleCategories } from "@/features/catalog/queries";
 import { formatMoney } from "@/lib/money";
 import { UiverseLoader } from "@/lib/uiverse-loader";
 import {
@@ -32,6 +31,7 @@ export async function CartView() {
   const cart = await loadServerCart();
 
   if (cart.lines.length === 0) {
+    const categories = await listVisibleCategories();
     return (
       <div className="mx-auto max-w-4xl px-3.5 py-10 sm:px-6 sm:py-16 lg:px-8">
         <div className="panel panel-raised tape p-7 text-center sm:p-14">
@@ -42,8 +42,7 @@ export async function CartView() {
             <span className="marker">سلة المشتريات فارغة حالياً</span>
           </h1>
           <p className="mx-auto mt-3 max-w-md text-xs leading-relaxed text-bone/70 sm:text-sm">
-            أضف باقات شحن فورتنايت وموبايل ليجندز الفورية، أو اختر لعبة رقمية
-            كاملة، أو استأجر حساباً نادراً للبدء فوراً.
+            تصفّح أقسام المتجر، واختر ما يناسبك وأضفه إلى سلتك.
           </p>
 
           <div className="mt-7 flex flex-col items-stretch justify-center gap-3 sm:mt-8 sm:flex-row sm:flex-wrap sm:items-center">
@@ -55,18 +54,15 @@ export async function CartView() {
               <ArrowForwardIcon className="h-4 w-4" />
             </Link>
             <div className="grid grid-cols-2 gap-2.5 sm:flex sm:gap-3">
-              <Link
-                href="/?service=topup#catalog"
-                className="btn-ghost min-h-11 px-4 py-2.5 text-sm sm:px-5 sm:text-base"
-              >
-                شحن العملات
-              </Link>
-              <Link
-                href="/?service=rental#catalog"
-                className="btn-ghost min-h-11 px-4 py-2.5 text-sm sm:px-5 sm:text-base"
-              >
-                تأجير الحسابات
-              </Link>
+              {categories.slice(0, 2).map(({ slug, name }) => (
+                <Link
+                  key={slug}
+                  href={getCategoryHref(slug)}
+                  className="btn-ghost min-h-11 px-4 py-2.5 text-sm sm:px-5 sm:text-base"
+                >
+                  {name}
+                </Link>
+              ))}
             </div>
           </div>
         </div>
@@ -160,14 +156,15 @@ export async function CartView() {
 
                   <div className="min-w-0 flex-1 space-y-1.5 sm:space-y-2">
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span
-                        className={`stamp text-xs ${getServiceBadgeStyle(line.product.serviceType)}`}
-                      >
-                        {getServiceBadge(line.product.serviceType)}
-                      </span>
-                      <span className="rounded-md border border-bone/20 bg-ink-3 px-2 py-0.5 text-[10px] font-semibold text-bone/80 sm:px-2.5 sm:text-[11px]">
-                        <BidiText text={line.product.platform} />
-                      </span>
+                      <CategoryBadge
+                        {...line.product.category}
+                        className="text-xs"
+                      />
+                      {line.product.platform && (
+                        <span className="rounded-md border border-bone/20 bg-ink-3 px-2 py-0.5 text-[10px] font-semibold text-bone/80 sm:px-2.5 sm:text-[11px]">
+                          <BidiText text={line.product.platform} />
+                        </span>
+                      )}
                       {line.product.rentalDuration && (
                         <span className="inline-flex items-center gap-1 rounded-md border border-tag/45 bg-tag/15 px-2 py-0.5 text-[10px] font-bold text-tag sm:px-2.5 sm:text-[11px]">
                           <ClockTimerIcon className="h-2.5 w-2.5 sm:h-3 sm:w-3" />
@@ -184,9 +181,13 @@ export async function CartView() {
                     </Link>
 
                     <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-bone/60 sm:text-xs">
-                      <BoltIcon className="h-3.5 w-3.5 shrink-0 text-tag" />
-                      <span>{line.product.deliveryLabel}</span>
-                      <span>•</span>
+                      {line.product.deliveryLabel && (
+                        <>
+                          <BoltIcon className="h-3.5 w-3.5 shrink-0 text-tag" />
+                          <span>{line.product.deliveryLabel}</span>
+                          <span>•</span>
+                        </>
+                      )}
                       <span>الوحدة: {unitFormatted}</span>
                     </p>
 

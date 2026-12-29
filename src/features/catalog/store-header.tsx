@@ -1,13 +1,15 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { directContacts } from "@/features/appearance/contact";
+import { getStoreSettings } from "@/features/appearance/queries";
 import { BrandLogo } from "@/features/brand/logo";
 import { Marquee } from "@/features/brand/marquee";
 import { getHeaderCartCount } from "@/features/cart/queries";
 import { getVisitorPricing } from "@/features/pricing/visitor-pricing";
 import { getServerSession, isAdminRole } from "@/lib/auth";
 import type { Currency } from "@/lib/money";
-import { SERVICE_LABELS, SERVICE_TYPES } from "./categories";
+import { getCategoryHref } from "./categories";
 import {
   GlobeCurrencyIcon,
   SearchIcon,
@@ -16,6 +18,7 @@ import {
   UserIcon,
 } from "./icons";
 import { MobileBottomNav, MobileMenuDrawer } from "./mobile-nav";
+import { listVisibleCategories } from "./queries";
 
 const CURRENCY_NAMES_AR: Record<Currency, string> = {
   SAR: "ريال سعودي",
@@ -53,16 +56,20 @@ function CurrencyBadgeFallback() {
 
 async function MobileDrawerStream() {
   await connection();
-  const [{ currency }, session] = await Promise.all([
+  const [{ currency }, session, categories, { contact }] = await Promise.all([
     getVisitorPricing(),
     getServerSession(),
+    listVisibleCategories(),
+    getStoreSettings(),
   ]);
   return (
     <MobileMenuDrawer
+      categories={categories.map(({ slug, name }) => ({ slug, name }))}
       currencyLabel={CURRENCY_NAMES_AR[currency]}
       accountHref={session ? "/account" : "/sign-in"}
       accountLabel={session ? "حسابي وطلباتي" : "تسجيل الدخول / حساب جديد"}
       isAdmin={Boolean(session && isAdminRole(session.user.role))}
+      contacts={directContacts(contact)}
     />
   );
 }
@@ -141,15 +148,40 @@ function CartPillFallback() {
 }
 
 async function MobileBottomDockStream() {
-  const count = await getHeaderCartCount();
-  return <MobileBottomNav cartCount={count} />;
+  const [count, categories] = await Promise.all([
+    getHeaderCartCount(),
+    listVisibleCategories(),
+  ]);
+  return (
+    <MobileBottomNav
+      cartCount={count}
+      // The bar has room for three; the menu at the top has them all.
+      categories={categories
+        .slice(0, 3)
+        .map(({ slug, name, icon }) => ({ slug, name, icon }))}
+    />
+  );
 }
 
-export function StoreHeader() {
+async function HeaderCategoryLinks() {
+  const categories = await listVisibleCategories();
+  return categories.map(({ slug, name }) => (
+    <Link
+      key={slug}
+      href={getCategoryHref(slug)}
+      className="rounded-md px-3 py-1 font-display text-lg text-bone/75 transition-colors hover:text-lilac"
+    >
+      {name}
+    </Link>
+  ));
+}
+
+export async function StoreHeader() {
+  const { identity, ticker } = await getStoreSettings();
   return (
     <>
       <header className="sticky top-0 z-40">
-        <Marquee />
+        {ticker.enabled && <Marquee messages={ticker.messages} />}
 
         <div className="stitch-b relative bg-ink/95 backdrop-blur">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-2.5 px-3.5 py-2.5 sm:gap-4 sm:px-6 lg:px-8">
@@ -160,10 +192,10 @@ export function StoreHeader() {
 
               <Link
                 href="/"
-                aria-label="بلاي فولت — الصفحة الرئيسية"
+                aria-label={`${identity.name} — الصفحة الرئيسية`}
                 className="group min-w-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-lilac"
               >
-                <BrandLogo />
+                <BrandLogo identity={identity} />
               </Link>
             </div>
 
@@ -193,7 +225,7 @@ export function StoreHeader() {
 
           <nav
             aria-label="أقسام المتجر"
-            className="mx-auto hidden max-w-7xl items-center gap-1 px-5 pb-2 lg:flex"
+            className="mx-auto hidden max-w-7xl flex-wrap items-center gap-1 px-5 pb-2 lg:flex"
           >
             <Link
               href="/#catalog"
@@ -201,15 +233,9 @@ export function StoreHeader() {
             >
               <span className="marker">المتجر</span>
             </Link>
-            {SERVICE_TYPES.map((service) => (
-              <Link
-                key={service}
-                href={`/?service=${service}#catalog`}
-                className="rounded-md px-3 py-1 font-display text-lg text-bone/75 transition-colors hover:text-lilac"
-              >
-                {SERVICE_LABELS[service]}
-              </Link>
-            ))}
+            <Suspense fallback={null}>
+              <HeaderCategoryLinks />
+            </Suspense>
             <Link
               href="/orders"
               className="rounded-md px-3 py-1 font-display text-lg text-tag transition-colors hover:text-lilac"

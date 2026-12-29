@@ -1,3 +1,10 @@
+import {
+  type CheckoutSettings,
+  DEFAULT_SETTINGS,
+} from "@/features/appearance/settings";
+import { readPhone } from "@/lib/phone";
+import { MAX_NOTES } from "./limits";
+
 export type CheckoutInputFields = {
   customerName: string;
   customerEmail: string;
@@ -19,11 +26,14 @@ export type CheckoutValidationResult =
     };
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const PHONE_REGEX = /^[+0-9][0-9\s()-]{6,19}$/;
 
-/** Validates all untrusted checkout form inputs on the server. */
+/**
+ * Validates all untrusted checkout form inputs on the server. `rules` is what
+ * the admin asks customers for. The phone comes back as a full number.
+ */
 export function validateCheckoutInput(
-  raw: Partial<Record<keyof CheckoutInputFields, unknown>>,
+  raw: Partial<Record<keyof CheckoutInputFields | "phoneCountry", unknown>>,
+  rules: Pick<CheckoutSettings, "phone" | "notes"> = DEFAULT_SETTINGS.checkout,
 ): CheckoutValidationResult {
   const values: CheckoutInputFields = {
     customerName: String(raw.customerName ?? "")
@@ -33,12 +43,18 @@ export function validateCheckoutInput(
       .trim()
       .toLowerCase()
       .slice(0, 120),
-    customerPhone: String(raw.customerPhone ?? "")
-      .trim()
-      .slice(0, 24),
-    customerNotes: String(raw.customerNotes ?? "")
-      .trim()
-      .slice(0, 400),
+    // What the admin does not ask for is not kept, even if it is sent.
+    customerPhone:
+      rules.phone === "hidden"
+        ? ""
+        : String(raw.customerPhone ?? "")
+            .trim()
+            .slice(0, 40),
+    customerNotes: rules.notes
+      ? String(raw.customerNotes ?? "")
+          .trim()
+          .slice(0, MAX_NOTES)
+      : "",
   };
 
   const fieldErrors: CheckoutFieldErrors = {};
@@ -52,9 +68,16 @@ export function validateCheckoutInput(
       "يرجى إدخال بريد إلكتروني صحيح لاستلام الأكواد وتفاصيل الطلب.";
   }
 
-  if (values.customerPhone && !PHONE_REGEX.test(values.customerPhone)) {
+  const phone = readPhone(values.customerPhone, raw.phoneCountry);
+  if (!values.customerPhone) {
+    if (rules.phone === "required") {
+      fieldErrors.customerPhone = "يرجى إدخال رقم الجوال لنتواصل معك.";
+    }
+  } else if (!phone) {
     fieldErrors.customerPhone =
-      "يرجى إدخال رقم هاتف صحيح بالأرقام أو ترك الحقل فارغاً.";
+      rules.phone === "required"
+        ? "الرقم غير صحيح. اختر الدولة واكتب الرقم كاملاً."
+        : "الرقم غير صحيح. اختر الدولة واكتب الرقم كاملاً، أو اترك الحقل فارغاً.";
   }
 
   if (Object.keys(fieldErrors).length > 0) {
@@ -66,5 +89,5 @@ export function validateCheckoutInput(
     };
   }
 
-  return { ok: true, data: values };
+  return { ok: true, data: { ...values, customerPhone: phone ?? "" } };
 }

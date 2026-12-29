@@ -7,7 +7,9 @@ import { type FormEvent, startTransition } from "react";
 export function submitWithoutReset(action: (formData: FormData) => void) {
   return (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
+    // Naming the pressed button adds its value, as a normal submit does.
+    const { submitter } = event.nativeEvent as SubmitEvent;
+    const formData = new FormData(event.currentTarget, submitter);
     startTransition(() => action(formData));
   };
 }

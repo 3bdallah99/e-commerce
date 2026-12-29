@@ -1,60 +1,41 @@
-export const SERVICE_TYPES = [
-  "topup",
-  "game",
-  "rental",
-  "subscription",
-] as const;
+import type { CategoryColor, categories, SaleKind } from "@/db/schema";
 
-export type ServiceType = (typeof SERVICE_TYPES)[number];
+export type Category = typeof categories.$inferSelect;
 
-export const SERVICE_LABELS: Record<ServiceType, string> = {
-  topup: "شحن العملات",
-  game: "ألعاب رقمية",
-  rental: "تأجير الحسابات",
-  subscription: "اشتراكات وبطاقات",
+/** What a link to a category needs, in menus and lists. */
+export type CategoryLink = Pick<Category, "slug" | "name" | "icon">;
+
+/** Colours that stay readable with their text on every part of the store. */
+export const CATEGORY_COLORS: Record<
+  CategoryColor,
+  { label: string; className: string }
+> = {
+  brand: { label: "بنفسجي", className: "bg-brand text-bone" },
+  lilac: { label: "ليلكي", className: "bg-lilac text-ink" },
+  bone: { label: "أبيض", className: "bg-bone text-ink" },
+  tag: { label: "أصفر", className: "bg-tag text-ink" },
+  ok: { label: "أخضر", className: "bg-ok text-ink" },
+  hot: { label: "مرجاني", className: "bg-hot text-ink" },
 };
 
-export const SERVICE_BADGES: Record<ServiceType, string> = {
-  topup: "شحن فوري",
-  game: "لعبة كاملة",
-  rental: "تأجير حساب",
-  subscription: "اشتراك رقمي",
+export const SALE_KIND_LABELS: Record<
+  SaleKind,
+  { label: string; hint: string }
+> = {
+  permanent: {
+    label: "ملكية دائمة",
+    hint: "مثل الشحن والألعاب. يظهر للعميل «ملكية دائمة» إذا لم تكتب مدة.",
+  },
+  subscription: {
+    label: "اشتراك بمدة",
+    hint: "مثل Game Pass. اكتب المدة في كل منتج.",
+  },
+  rental: {
+    label: "تأجير",
+    hint: "تستعيده بعد المدة، لذلك تظهر لك خانة موعد الانتهاء داخل الطلب.",
+  },
 };
 
-export const SERVICE_CTA_LABELS: Record<ServiceType, string> = {
-  topup: "اطلب الشحن الآن",
-  game: "اشترِ اللعبة الآن",
-  rental: "استأجر الحساب الآن",
-  subscription: "فعّل الاشتراك الآن",
-};
-
-export const SERVICE_BADGE_STYLES: Record<ServiceType, string> = {
-  topup: "bg-brand text-bone",
-  game: "bg-bone text-ink",
-  rental: "bg-tag text-ink",
-  subscription: "bg-lilac text-ink",
-};
-
-export function isServiceType(value: string): value is ServiceType {
-  return (SERVICE_TYPES as readonly string[]).includes(value);
-}
-
-export function getServiceLabel(type: string): string {
-  return isServiceType(type) ? SERVICE_LABELS[type] : SERVICE_LABELS.game;
-}
-
-export function getServiceBadge(type: string): string {
-  return isServiceType(type) ? SERVICE_BADGES[type] : SERVICE_BADGES.game;
-}
-
-export function getServiceBadgeStyle(type: string): string {
-  return isServiceType(type)
-    ? SERVICE_BADGE_STYLES[type]
-    : SERVICE_BADGE_STYLES.game;
-}
-
-export function getServiceCtaLabel(type: string): string {
-  return isServiceType(type)
-    ? SERVICE_CTA_LABELS[type]
-    : SERVICE_CTA_LABELS.game;
+export function getCategoryHref(slug: string): string {
+  return `/?service=${slug}#catalog`;
 }

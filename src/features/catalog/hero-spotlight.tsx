@@ -3,11 +3,8 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { BidiText } from "./bidi-text";
-import {
-  getServiceBadge,
-  getServiceBadgeStyle,
-  getServiceCtaLabel,
-} from "./categories";
+import type { Category } from "./categories";
+import { CategoryBadge } from "./category-badge";
 import { ArrowForwardIcon, BoltIcon, ClockTimerIcon } from "./icons";
 
 export type SpotlightItem = {
@@ -15,7 +12,7 @@ export type SpotlightItem = {
   slug: string;
   name: string;
   description: string;
-  serviceType: string;
+  category: Pick<Category, "badge" | "color" | "ctaLabel">;
   gameTitle: string;
   platform: string;
   deliveryLabel: string;
@@ -25,7 +22,13 @@ export type SpotlightItem = {
   displayPrice: string;
 };
 
-export function HeroSpotlight({ items }: { items: SpotlightItem[] }) {
+export function HeroSpotlight({
+  items,
+  title,
+}: {
+  items: SpotlightItem[];
+  title: string;
+}) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [paused, setPaused] = useState(false);
 
@@ -44,7 +47,7 @@ export function HeroSpotlight({ items }: { items: SpotlightItem[] }) {
 
   return (
     <section
-      aria-label="أبرز العروض المختارة"
+      aria-label={title || "أبرز العروض المختارة"}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       className="mx-auto max-w-7xl px-3.5 pt-6 pb-3 sm:px-6 sm:pt-9 lg:px-8"
@@ -72,14 +75,16 @@ export function HeroSpotlight({ items }: { items: SpotlightItem[] }) {
 
               <div className="absolute top-3 start-3 end-3 flex flex-wrap items-start justify-between gap-2 sm:top-4 sm:start-4 sm:end-4">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span
-                    className={`stamp text-sm sm:text-base ${getServiceBadgeStyle(active.serviceType)}`}
-                  >
-                    {getServiceBadge(active.serviceType)}
-                  </span>
-                  <span className="stamp rotate-2 bg-ink px-2 text-xs text-bone sm:text-sm">
-                    <BidiText text={active.platform} />
-                  </span>
+                  <CategoryBadge
+                    badge={active.category.badge}
+                    color={active.category.color}
+                    className="text-sm sm:text-base"
+                  />
+                  {active.platform && (
+                    <span className="stamp rotate-2 bg-ink px-2 text-xs text-bone sm:text-sm">
+                      <BidiText text={active.platform} />
+                    </span>
+                  )}
                   {active.rentalDuration && (
                     <span className="stamp inline-flex rotate-1 items-center gap-1 bg-tag text-xs text-ink sm:text-sm">
                       <ClockTimerIcon className="h-3.5 w-3.5" />
@@ -101,10 +106,12 @@ export function HeroSpotlight({ items }: { items: SpotlightItem[] }) {
                   <BidiText text={active.gameTitle} />
                 </p>
               )}
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ok">
-                <BoltIcon className="h-3.5 w-3.5" />
-                <span>{active.deliveryLabel}</span>
-              </span>
+              {active.deliveryLabel && (
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-ok">
+                  <BoltIcon className="h-3.5 w-3.5" />
+                  <span>{active.deliveryLabel}</span>
+                </span>
+              )}
             </div>
 
             <h1 className="font-display text-3xl leading-[1.25] text-bone sm:text-5xl">
@@ -124,7 +131,7 @@ export function HeroSpotlight({ items }: { items: SpotlightItem[] }) {
                 href={`/products/${active.slug}`}
                 className="btn-primary min-h-12 flex-1 px-7 py-3 text-lg sm:flex-none sm:text-xl"
               >
-                <span>{getServiceCtaLabel(active.serviceType)}</span>
+                <span>{active.category.ctaLabel}</span>
                 <ArrowForwardIcon className="h-5 w-5" />
               </Link>
 
@@ -137,9 +144,11 @@ export function HeroSpotlight({ items }: { items: SpotlightItem[] }) {
 
         {/* Picker: swipe strip on mobile, stacked tickets on desktop */}
         <div className="no-scrollbar -mx-3.5 flex snap-x snap-mandatory gap-3 overflow-x-auto px-3.5 pt-2 pb-3 sm:-mx-6 sm:px-6 lg:col-span-4 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0 lg:pt-0 lg:pb-0">
-          <p className="hidden font-display text-xl text-tag lg:block">
-            عروض اليوم المميزة
-          </p>
+          {title && (
+            <h2 className="hidden font-display text-xl text-tag lg:block">
+              {title}
+            </h2>
+          )}
           {items.map((item, idx) => {
             const selected = idx === activeIndex;
             return (
@@ -167,13 +176,13 @@ export function HeroSpotlight({ items }: { items: SpotlightItem[] }) {
                 </div>
 
                 <div className="min-w-0 flex-1 space-y-1">
-                  <span
-                    className={`stamp rotate-0 text-[11px] ${getServiceBadgeStyle(item.serviceType)} ${
+                  <CategoryBadge
+                    badge={item.category.badge}
+                    color={item.category.color}
+                    className={`rotate-0 text-[11px] ${
                       selected ? "" : "ring-1 ring-bone/10"
                     }`}
-                  >
-                    {getServiceBadge(item.serviceType)}
-                  </span>
+                  />
                   <p className="line-clamp-2 text-[13px] font-bold leading-snug">
                     <BidiText text={item.name} />
                   </p>

@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useState, useTransition } from "react";
 import { addToCart } from "@/features/cart/actions";
 import { type Currency, formatMoney } from "@/lib/money";
-import { getServiceCtaLabel } from "./categories";
 import {
   ArrowForwardIcon,
   BoltIcon,
@@ -17,20 +16,23 @@ const MAX_ORDER_PREVIEW = 10;
 
 export function ProductActionsPanel({
   productId,
-  serviceType,
+  ctaLabel,
   deliveryLabel,
   rentalDuration,
   stock,
   convertedUnitMinor,
   currency,
+  preview = false,
 }: {
   productId: string;
-  serviceType: string;
+  ctaLabel: string;
   deliveryLabel: string;
   rentalDuration: string | null;
   stock: number;
   convertedUnitMinor: number;
   currency: Currency;
+  /** Shows the panel without selling, for a product that is not out yet. */
+  preview?: boolean;
 }) {
   const maxQty = Math.max(1, Math.min(stock, MAX_ORDER_PREVIEW));
   const [quantity, setQuantity] = useState(1);
@@ -44,7 +46,6 @@ export function ProductActionsPanel({
   const outOfStock = stock <= 0;
   const unitDisplay = formatMoney(convertedUnitMinor, currency);
   const totalDisplay = formatMoney(convertedUnitMinor * quantity, currency);
-  const ctaLabel = getServiceCtaLabel(serviceType);
 
   async function handleCopyLink() {
     try {
@@ -125,7 +126,7 @@ export function ProductActionsPanel({
           <button
             type="button"
             onClick={handleAddToCart}
-            disabled={isPending}
+            disabled={isPending || preview}
             className="btn-primary min-h-12 flex-1 px-6 py-3 text-xl"
           >
             <BoltIcon className="h-5 w-5" />
@@ -136,6 +137,7 @@ export function ProductActionsPanel({
         <button
           type="button"
           onClick={handleCopyLink}
+          disabled={preview}
           className="btn-ghost min-h-12 px-5 py-3 text-base"
         >
           {copied ? (
@@ -154,7 +156,9 @@ export function ProductActionsPanel({
 
       <p className="flex items-center gap-2 text-xs text-bone/60">
         <span className="h-2 w-2 rounded-full bg-ok" />
-        <span>{deliveryLabel} • دعم مباشر عند أي استفسار</span>
+        <span>
+          {deliveryLabel && `${deliveryLabel} • `}دعم مباشر عند أي استفسار
+        </span>
       </p>
 
       {feedback && (

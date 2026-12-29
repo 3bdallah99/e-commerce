@@ -1,6 +1,6 @@
 import { eq, inArray, sql } from "drizzle-orm";
 import { db, pool } from "@/db";
-import { productFields, products, user } from "@/db/schema";
+import { categories, productFields, products, user } from "@/db/schema";
 import { auth } from "@/lib/auth";
 
 const RETIRED_SLUGS = [
@@ -232,9 +232,18 @@ await db
   .set({ active: false })
   .where(inArray(products.slug, RETIRED_SLUGS));
 
+// The migrations add the first categories. The admin may have deleted some.
+const categorySlugs = new Set(
+  (await db.select({ slug: categories.slug }).from(categories)).map(
+    ({ slug }) => slug,
+  ),
+);
+
 await db
   .insert(products)
-  .values(DIGITAL_CATALOG)
+  .values(
+    DIGITAL_CATALOG.filter((product) => categorySlugs.has(product.serviceType)),
+  )
   .onConflictDoUpdate({
     target: products.slug,
     set: {
@@ -250,7 +259,8 @@ await db
       featured: sql`excluded.featured`,
       priceMinor: sql`excluded.price_minor`,
       stock: sql`excluded.stock`,
-      active: sql`excluded.active`,
+      // A product the admin archived stays archived.
+      active: sql`excluded.active and ${products.archivedAt} is null`,
     },
   });
 

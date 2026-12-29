@@ -1,6 +1,7 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { io } from "next/cache";
 import { headers } from "next/headers";
 import { db } from "@/db";
 import * as schema from "@/db/schema";
@@ -43,6 +44,8 @@ export function isAdminRole(role: string | null | undefined): boolean {
 }
 
 export async function getServerSession(): Promise<AuthSession | null> {
+  // Better Auth looks at the clock, which is only allowed for a real request.
+  await io();
   return auth.api.getSession({
     headers: await headers(),
   });

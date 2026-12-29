@@ -1,7 +1,31 @@
-import { and, asc, desc, eq, inArray, ne } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, ne, sql } from "drizzle-orm";
+import { connection } from "next/server";
+import { cache } from "react";
 import { db } from "@/db";
-import { productFields, products } from "@/db/schema";
+import { categories, productFields, products } from "@/db/schema";
 import type { ProductField } from "./field-answers";
+
+/**
+ * True for a product customers can see and buy: it is published, and so is its
+ * category. Every query that shows or sells products must use this.
+ */
+export const isOnSale = sql`(${products.active} and ${inArray(
+  products.serviceType,
+  db
+    .select({ slug: categories.slug })
+    .from(categories)
+    .where(eq(categories.hidden, false)),
+)})`;
+
+/** The categories customers see, in the admin's order. */
+export const listVisibleCategories = cache(async () => {
+  await connection();
+  return db
+    .select()
+    .from(categories)
+    .where(eq(categories.hidden, false))
+    .orderBy(asc(categories.position), asc(categories.slug));
+});
 
 const productColumns = {
   id: products.id,
@@ -14,20 +38,28 @@ const productColumns = {
   deliveryLabel: products.deliveryLabel,
   rentalDuration: products.rentalDuration,
   imageUrl: products.imageUrl,
+  extraImages: products.extraImages,
   bannerUrl: products.bannerUrl,
+  specs: products.specs,
+  warranty: products.warranty,
+  deliverySteps: products.deliverySteps,
   featured: products.featured,
   priceMinor: products.priceMinor,
   stock: products.stock,
   createdAt: products.createdAt,
+  category: categories,
 };
 
 export function listActiveProducts() {
   return db
     .select(productColumns)
     .from(products)
-    .where(eq(products.active, true))
+    .innerJoin(categories, eq(products.serviceType, categories.slug))
+    .where(isOnSale)
     .orderBy(
       desc(products.featured),
+      // The admin orders the featured products only.
+      sql`case when ${products.featured} then ${products.featuredPosition} end`,
       desc(products.createdAt),
       asc(products.name),
     );
@@ -40,9 +72,21 @@ export async function getActiveProductBySlug(slug: string) {
   const [product] = await db
     .select(productColumns)
     .from(products)
-    .where(and(eq(products.active, true), eq(products.slug, normalized)))
+    .innerJoin(categories, eq(products.serviceType, categories.slug))
+    .where(and(isOnSale, eq(products.slug, normalized)))
     .limit(1);
 
+  return product ?? null;
+}
+
+/** Any product, hidden ones too. Callers must check for an admin first. */
+export async function getProductForPreview(id: string) {
+  const [product] = await db
+    .select(productColumns)
+    .from(products)
+    .innerJoin(categories, eq(products.serviceType, categories.slug))
+    .where(eq(products.id, id))
+    .limit(1);
   return product ?? null;
 }
 
@@ -55,7 +99,8 @@ export async function listRelatedProducts(
   const candidates = await db
     .select(productColumns)
     .from(products)
-    .where(and(eq(products.active, true), ne(products.id, currentId)))
+    .innerJoin(categories, eq(products.serviceType, categories.slug))
+    .where(and(isOnSale, ne(products.id, currentId)))
     .orderBy(desc(products.stock), asc(products.name))
     .limit(16);
 
@@ -86,9 +131,9 @@ export async function listProductFields(
     .where(inArray(productFields.productId, [...productIds]))
     .orderBy(asc(productFields.position), asc(productFields.id));
 
-  for (const { id, productId, label, type, required, options } of rows) {
+  for (const { productId, position: _, ...field } of rows) {
     const fields = byProduct.get(productId) ?? [];
-    fields.push({ id, label, type, required, options });
+    fields.push(field);
     byProduct.set(productId, fields);
   }
   return byProduct;
