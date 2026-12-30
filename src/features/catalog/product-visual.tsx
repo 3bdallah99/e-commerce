@@ -1,10 +1,12 @@
 import { GamepadIcon } from "./icons";
+import { responsivePicture } from "./product-picture";
 
 export function ProductVisual({
   name,
   categoryName,
   imageUrl,
   aspect = "poster",
+  sizes = "(min-width: 1024px) 300px, (min-width: 640px) 33vw, 50vw",
   priority = false,
   grayscale = false,
 }: {
@@ -12,6 +14,8 @@ export function ProductVisual({
   categoryName: string;
   imageUrl: string | null;
   aspect?: "poster" | "wide";
+  /** How wide it is on the page, so the browser loads a copy that fits. */
+  sizes?: string;
   priority?: boolean;
   grayscale?: boolean;
 }) {
@@ -26,7 +30,7 @@ export function ProductVisual({
       {imageUrl ? (
         // biome-ignore lint/performance/noImgElement: Local game cover artwork served directly from public/products
         <img
-          src={imageUrl}
+          {...responsivePicture(imageUrl, sizes)}
           alt={name}
           loading={priority ? "eager" : "lazy"}
           decoding="async"

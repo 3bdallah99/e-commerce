@@ -162,6 +162,7 @@ export async function ProductContent({
                 categoryName={category.name}
                 imageUrl={product.imageUrl}
                 aspect="poster"
+                sizes="144px"
                 priority
                 grayscale={product.stock <= 0}
               />

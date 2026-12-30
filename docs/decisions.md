@@ -61,10 +61,19 @@
 - **Policies are written by the owner.** The migration only adds empty drafts, and customers see a page once it is published.
 - **Links in contact details** may only lead to the network they are for.
 
+## Discover section (دوّر وشوف)
+
+- **Two scenes for one section.** A mouse and at least 1024 px get the torch; everything else, tablets too, gets the card. They are drawn with WebGL 2 directly, without a library, and only the one that is needed is loaded, shortly before the customer scrolls to it.
+- **The admin chooses the products** and their order at `/admin/appearance/home`, up to 10 (`home.carousel`). Without a choice it shows the first available ones. Sold-out and hidden products are left out until they are back.
+- **It must work without the scene.** The server sends plain posters with links. They stay when the device has no WebGL 2, saves data, or keeps losing its graphics chip.
+- **Depth in pictures** is guessed in the customer's browser (`depth.ts`), so any uploaded picture works. The pictures that came with the store have maps made by hand in `public/products/depth`, which look better.
+- **Text on the card is drawn into a picture,** so the name, price and button are also on the page as real text and links.
+
 ## Product images
 
 - **Stored in our PostgreSQL** (`uploaded_images`) and served from `/media/<id>` with a permanent cache, so there is no storage service to set up or pay for yet. If images start to make the database or its backups large, move them to an object store; only the upload route and `/media` need to change.
 - **Made smaller in the admin's browser** to 1600 px WebP before upload. The server accepts PNG, JPEG and WebP up to 4 MB and checks the file's own bytes. SVG is refused because it can contain scripts.
+- **Shown in the size the page needs** (`src/features/catalog/product-picture.ts`), made by Next.js on the first request. Never put a product's `imageUrl` straight into an `<img>` on a page with many of them.
 - **Logos and share pictures** are saved as PNG or JPEG, because places outside the store may not show WebP. A logo is also saved as a small square for browser tabs.
 - **Not removed yet:** an image taken off a product, or a logo that was replaced, stays in the database, because a copy of the product may still use it.
 

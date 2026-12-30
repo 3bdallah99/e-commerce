@@ -10,6 +10,7 @@ import {
   type HomeSection,
   type HomeSectionId,
   type Identity,
+  MAX_CAROUSEL,
   SOCIAL_KEYS,
   type SocialKey,
   type Ticker,
@@ -76,6 +77,26 @@ export function validateIdentity(raw: Raw): Checked<Identity> {
   });
 }
 
+/** Each product once, in the order given. */
+function productIds(value: unknown, label: string, max: number): string[] {
+  const invalid = new InvalidInput(`${label}: القائمة غير صالحة.`);
+  if (!Array.isArray(value)) throw invalid;
+  const list = [...new Set(value.map((id) => String(id).toLowerCase()))];
+  if (!list.every(isValidUuid)) throw invalid;
+  if (list.length > max) {
+    throw new InvalidInput(`${label}: الحد الأقصى ${max}.`);
+  }
+  return list;
+}
+
+function parseJson(raw: unknown): unknown {
+  try {
+    return JSON.parse(String(raw));
+  } catch {
+    return null;
+  }
+}
+
 function isSectionId(value: unknown): value is HomeSectionId {
   return (HOME_SECTION_IDS as readonly unknown[]).includes(value);
 }
@@ -103,6 +124,11 @@ export function validateHome(raw: Raw): Checked<Home> {
     }
     return {
       sections,
+      carousel: productIds(
+        parseJson(raw.carousel),
+        "منتجات العروض الدوّارة",
+        MAX_CAROUSEL,
+      ),
       searchHint: text(raw.searchHint, "نص خانة البحث", MAX.searchHint),
     };
   });
@@ -116,22 +142,8 @@ export function validateFeatured(
   raw: unknown,
 ): Checked<{ order: string[]; removed: string[] }> {
   return checked(() => {
-    const ids = (value: unknown): string[] => {
-      if (!Array.isArray(value) || value.length > 200) {
-        throw new InvalidInput("قائمة المنتجات المميزة غير صالحة.");
-      }
-      const list = value.map((id) => String(id).toLowerCase());
-      if (!list.every(isValidUuid)) {
-        throw new InvalidInput("قائمة المنتجات المميزة غير صالحة.");
-      }
-      return [...new Set(list)];
-    };
-    let lists: Raw;
-    try {
-      lists = (JSON.parse(String(raw)) ?? {}) as Raw;
-    } catch {
-      throw new InvalidInput("قائمة المنتجات المميزة غير صالحة.");
-    }
+    const ids = (value: unknown) => productIds(value, "المنتجات المميزة", 200);
+    const lists = (parseJson(raw) ?? {}) as Raw;
     const order = ids(lists.after);
     return {
       order,

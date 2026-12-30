@@ -38,11 +38,16 @@ export type HomeSection = {
 
 export type Home = {
   sections: HomeSection[];
+  /** Ids of the products in the `carousel` part. Empty for the usual ones. */
+  carousel: string[];
   searchHint: string;
 };
 
 /** How many featured products the top of the home page shows. */
 export const MAX_SPOTLIGHT = 6;
+
+/** How many products the `carousel` part of the home page shows. */
+export const MAX_CAROUSEL = 10;
 
 export type Ticker = { enabled: boolean; messages: string[] };
 
@@ -155,7 +160,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
         id: "carousel",
         hidden: false,
         title: "دوّر وشوف",
-        text: "اضغط على أي بطاقة لفتح العرض مباشرة",
+        text: "كل حركة تكشف عرضاً جديداً.",
       },
       {
         id: "catalog",
@@ -164,6 +169,7 @@ export const DEFAULT_SETTINGS: StoreSettings = {
         text: "اختر ما يناسبك وأضفه إلى سلتك.",
       },
     ],
+    carousel: [],
     searchHint: "ابحث عن V-Bucks أو موبايل ليجندز أو حساب…",
   },
   ticker: {

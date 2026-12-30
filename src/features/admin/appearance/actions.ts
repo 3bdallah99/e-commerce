@@ -102,6 +102,7 @@ export async function saveHomeAdminAction(
     await requireAdminSession();
     const home = validateHome({
       sections: formData.get("sections"),
+      carousel: formData.get("carousel"),
       searchHint: formData.get("searchHint"),
     });
     if (!home.ok) return { ok: false, message: home.error };

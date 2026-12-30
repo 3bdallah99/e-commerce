@@ -5,6 +5,7 @@ import {
   type Home,
   type HomeSection,
   type HomeSectionId,
+  MAX_CAROUSEL,
   MAX_SPOTLIGHT,
 } from "@/features/appearance/settings";
 import { Section, TextField, useEditorForm } from "../editor-form";
@@ -30,7 +31,7 @@ const SECTIONS: Record<
   },
   carousel: {
     name: "العروض الدوّارة",
-    hint: "أول 10 منتجات، المميزة ثم الأحدث.",
+    hint: "كشّاف على الحاسوب، وبطاقة ثلاثية الأبعاد على الهاتف. تختار منتجاتها بالأسفل.",
     hasText: true,
   },
   catalog: {
@@ -126,16 +127,30 @@ function SectionRows({
 
 const PROBLEMS = { hidden: "مخفي عن العملاء", "sold-out": "نفدت الكمية" };
 
-function FeaturedPicker({
+/** Lets the admin choose products and put them in order. */
+function ProductPicker({
+  name,
   products,
+  chosen,
+  max = Number.POSITIVE_INFINITY,
+  empty,
+  needsImage = false,
+  toValue,
   onChange,
 }: {
+  name: string;
   products: readonly FeaturedChoice[];
+  chosen: readonly FeaturedChoice[];
+  max?: number;
+  /** What the store shows while nothing is chosen. */
+  empty: string;
+  /** Points out products without a picture. */
+  needsImage?: boolean;
+  toValue: (ids: string[]) => unknown;
   onChange: () => void;
 }) {
   const selectId = useId();
-  const before = products.filter(({ featured }) => featured);
-  const { rows, add, remove, move } = useRows(before, onChange);
+  const { rows, add, remove, move } = useRows(chosen, onChange);
   const others = products.filter(
     ({ id }) => !rows.some((product) => product.id === id),
   );
@@ -144,14 +159,11 @@ function FeaturedPicker({
     <div className="space-y-3">
       <input
         type="hidden"
-        name="featured"
-        value={JSON.stringify({
-          before: before.map(({ id }) => id),
-          after: rows.map(({ id }) => id),
-        })}
+        name={name}
+        value={JSON.stringify(toValue(rows.map(({ id }) => id)))}
       />
       {rows.length === 0 ? (
-        <p className="adm-hint">لم تختر منتجات، فتظهر أحدث ثلاثة منتجات.</p>
+        <p className="adm-hint">{empty}</p>
       ) : (
         <ol className="divide-y divide-bone/8 rounded-lg border border-bone/12">
           {rows.map((product, index) => (
@@ -174,8 +186,13 @@ function FeaturedPicker({
                   {product.name}
                 </span>
                 {product.problem && (
-                  <span className="adm-tag mt-1 bg-tag/15 text-tag">
+                  <span className="adm-tag me-1.5 mt-1 bg-tag/15 text-tag">
                     {PROBLEMS[product.problem]}
+                  </span>
+                )}
+                {needsImage && !product.imageUrl && (
+                  <span className="adm-tag mt-1 bg-tag/15 text-tag">
+                    بلا صورة
                   </span>
                 )}
               </span>
@@ -190,28 +207,36 @@ function FeaturedPicker({
           ))}
         </ol>
       )}
-      {others.length > 0 && (
-        <div>
-          <label htmlFor={selectId} className="adm-label">
-            إضافة منتج
-          </label>
-          <select
-            id={selectId}
-            value=""
-            onChange={(event) => {
-              const chosen = others.find(({ id }) => id === event.target.value);
-              if (chosen) add(chosen);
-            }}
-            className="adm-input"
-          >
-            <option value="">اختر منتجاً لإضافته…</option>
-            {others.map(({ id, name, problem }) => (
-              <option key={id} value={id}>
-                {problem ? `${name} (${PROBLEMS[problem]})` : name}
-              </option>
-            ))}
-          </select>
-        </div>
+      {rows.length >= max ? (
+        <p className="adm-hint">
+          وصلت إلى الحد الأقصى ({max}). احذف منتجاً لتضيف غيره.
+        </p>
+      ) : (
+        others.length > 0 && (
+          <div>
+            <label htmlFor={selectId} className="adm-label">
+              إضافة منتج
+            </label>
+            <select
+              id={selectId}
+              value=""
+              onChange={(event) => {
+                const choice = others.find(
+                  ({ id }) => id === event.target.value,
+                );
+                if (choice) add(choice);
+              }}
+              className="adm-input"
+            >
+              <option value="">اختر منتجاً لإضافته…</option>
+              {others.map(({ id, name, problem }) => (
+                <option key={id} value={id}>
+                  {problem ? `${name} (${PROBLEMS[problem]})` : name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )
       )}
     </div>
   );
@@ -225,6 +250,12 @@ export function HomeEditor({
   products: readonly FeaturedChoice[];
 }) {
   const form = useEditorForm(saveHomeAdminAction);
+  const featured = products.filter((product) => product.featured);
+  const featuredIds = featured.map(({ id }) => id);
+  // One that was archived since then is no longer in the list.
+  const carousel = home.carousel.flatMap(
+    (id) => products.find((product) => product.id === id) ?? [],
+  );
   return (
     <EditorLayout form={form}>
       <Section
@@ -237,13 +268,30 @@ export function HomeEditor({
         title="منتجات الواجهة"
         hint={`يظهر منها أول ${MAX_SPOTLIGHT} متوفرة في المخزون، وتتقدّم أيضاً في قائمة كل العروض.`}
       >
-        <FeaturedPicker
+        <ProductPicker
           // Starts from the saved list again after each save.
-          key={products
-            .filter(({ featured }) => featured)
-            .map(({ id }) => id)
-            .join()}
+          key={featuredIds.join()}
+          name="featured"
           products={products}
+          chosen={featured}
+          empty="لم تختر منتجات، فتظهر أحدث ثلاثة منتجات."
+          toValue={(after) => ({ before: featuredIds, after })}
+          onChange={form.markDirty}
+        />
+      </Section>
+      <Section
+        title="منتجات العروض الدوّارة"
+        hint={`حتى ${MAX_CAROUSEL} منتجات بالترتيب الذي تختاره. ما نفدت كميته أو أخفيته لا يظهر حتى يعود، وإن لم يبقَ منها شيء تظهر المنتجات المعتادة. الصورة الطولية (3:4) هي الأنسب.`}
+      >
+        <ProductPicker
+          key={carousel.map(({ id }) => id).join()}
+          name="carousel"
+          products={products}
+          chosen={carousel}
+          max={MAX_CAROUSEL}
+          empty={`لم تختر منتجات، فتظهر أول ${MAX_CAROUSEL} متوفرة: المميزة ثم الأحدث.`}
+          needsImage
+          toValue={(ids) => ids}
           onChange={form.markDirty}
         />
       </Section>
