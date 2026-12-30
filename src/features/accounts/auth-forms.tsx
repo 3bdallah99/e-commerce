@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { BoltIcon, ShieldCheckIcon } from "@/features/catalog/icons";
+import { SkeletonBlock, SkeletonContainer } from "@/lib/skeleton";
 import {
   type ClaimOrderActionState,
   claimGuestOrderAction,
@@ -15,6 +16,46 @@ import {
 const INITIAL_SIGN_IN: SignInActionState = {};
 const INITIAL_SIGN_UP: SignUpActionState = {};
 const INITIAL_CLAIM: ClaimOrderActionState = {};
+
+export function AuthFormSkeleton({
+  label = "جارٍ التحميل…",
+}: {
+  label?: string;
+}) {
+  return (
+    <SkeletonContainer
+      label={label}
+      className="mx-auto max-w-md px-4 py-10 sm:px-6 sm:py-16"
+    >
+      <div className="panel panel-raised space-y-6 p-6 sm:p-8">
+        <div className="space-y-3">
+          <SkeletonBlock className="h-6 w-24 rounded-md" />
+          <SkeletonBlock className="h-9 w-3/4" />
+          <SkeletonBlock className="h-4 w-full" />
+        </div>
+        <div className="space-y-4">
+          <div className="space-y-1.5">
+            <SkeletonBlock className="h-3.5 w-24" />
+            <SkeletonBlock className="h-12 w-full rounded-lg" />
+          </div>
+          <div className="space-y-1.5">
+            <SkeletonBlock className="h-3.5 w-28" />
+            <SkeletonBlock className="h-12 w-full rounded-lg" />
+          </div>
+          <div className="space-y-1.5">
+            <SkeletonBlock className="h-3.5 w-32" />
+            <SkeletonBlock className="h-12 w-full rounded-lg" />
+          </div>
+          <SkeletonBlock className="h-12 w-full rounded-lg" />
+        </div>
+        <div className="stitch-t flex items-center justify-between pt-4">
+          <SkeletonBlock className="h-4 w-28" />
+          <SkeletonBlock className="h-4 w-24" />
+        </div>
+      </div>
+    </SkeletonContainer>
+  );
+}
 
 export function SignInForm({
   nextPath,

@@ -1,5 +1,5 @@
-import { UiverseLoader } from "@/lib/uiverse-loader";
+import { StoreLoadingSkeleton } from "@/features/catalog/skeletons";
 
 export default function Loading() {
-  return <UiverseLoader label="جارٍ تحميل المتجر…" />;
+  return <StoreLoadingSkeleton />;
 }

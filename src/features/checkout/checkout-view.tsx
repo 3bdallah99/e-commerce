@@ -15,11 +15,64 @@ import { getVisitorCountry } from "@/features/pricing/visitor-pricing";
 import { getServerSession } from "@/lib/auth";
 import { formatMoney } from "@/lib/money";
 import { phoneCountryFor } from "@/lib/phone";
-import { UiverseLoader } from "@/lib/uiverse-loader";
+import { SkeletonBlock, SkeletonContainer } from "@/lib/skeleton";
 import { CheckoutForm } from "./checkout-form";
 
 export function CheckoutSkeleton() {
-  return <UiverseLoader label="جارٍ تجهيز صفحة إتمام الطلب…" />;
+  return (
+    <SkeletonContainer
+      label="جارٍ تجهيز صفحة إتمام الطلب…"
+      className="mx-auto max-w-7xl px-3.5 py-6 sm:px-6 sm:py-10 lg:px-8"
+    >
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3 sm:mb-8">
+        <div className="space-y-2">
+          <SkeletonBlock className="h-9 w-52" />
+          <SkeletonBlock className="h-4 w-64 max-w-full" />
+        </div>
+        <SkeletonBlock className="h-10 w-28 rounded-lg" />
+      </div>
+
+      <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="space-y-6 lg:col-span-7">
+          <div className="panel space-y-4 p-5 sm:p-6">
+            <SkeletonBlock className="h-7 w-48" />
+            <div className="grid gap-4 sm:grid-cols-2">
+              <SkeletonBlock className="h-12 w-full rounded-lg" />
+              <SkeletonBlock className="h-12 w-full rounded-lg" />
+            </div>
+            <SkeletonBlock className="h-12 w-full rounded-lg" />
+          </div>
+          <div className="panel space-y-4 p-5 sm:p-6">
+            <SkeletonBlock className="h-7 w-44" />
+            <SkeletonBlock className="h-12 w-full rounded-lg" />
+            <SkeletonBlock className="h-20 w-full rounded-lg" />
+          </div>
+          <div className="panel panel-raised space-y-4 p-5 sm:p-6">
+            <SkeletonBlock className="h-7 w-52" />
+            <SkeletonBlock className="h-13 w-full rounded-lg" />
+          </div>
+        </div>
+
+        <div className="panel panel-raised space-y-5 p-5 sm:p-6 lg:col-span-5">
+          <SkeletonBlock className="h-7 w-40" />
+          {["s1", "s2"].map((key) => (
+            <div key={key} className="flex items-center gap-3.5">
+              <SkeletonBlock className="h-18 w-14 shrink-0 rounded-md" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <SkeletonBlock className="h-4 w-3/4" />
+                <SkeletonBlock className="h-3.5 w-1/3" />
+              </div>
+              <SkeletonBlock className="h-5 w-16" />
+            </div>
+          ))}
+          <div className="stitch-t flex items-center justify-between pt-4">
+            <SkeletonBlock className="h-5 w-24" />
+            <SkeletonBlock className="h-9 w-28 rounded-md" />
+          </div>
+        </div>
+      </div>
+    </SkeletonContainer>
+  );
 }
 
 export async function CheckoutView() {

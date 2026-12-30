@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { SignUpForm } from "@/features/accounts/auth-forms";
+import { AuthFormSkeleton, SignUpForm } from "@/features/accounts/auth-forms";
 import { sanitizeRedirectPath } from "@/features/accounts/validation";
 import { getStoreSettings } from "@/features/appearance/queries";
 import { getServerSession } from "@/lib/auth";
-import { UiverseLoader } from "@/lib/uiverse-loader";
 
 export const metadata: Metadata = {
   title: "إنشاء حساب جديد",
@@ -39,7 +38,7 @@ async function SignUpContent({
 export default function SignUpPage({ searchParams }: PageProps<"/sign-up">) {
   return (
     <main>
-      <Suspense fallback={<UiverseLoader label="جارٍ تجهيز إنشاء الحساب…" />}>
+      <Suspense fallback={<AuthFormSkeleton label="جارٍ تجهيز إنشاء الحساب…" />}>
         <SignUpContent searchParams={searchParams} />
       </Suspense>
     </main>

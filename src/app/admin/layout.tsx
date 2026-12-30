@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
-import { AdminLoading, AdminShell } from "@/features/admin/admin-shell";
+import { AdminShell, AdminShellSkeleton } from "@/features/admin/admin-shell";
 
 export const metadata: Metadata = {
   title: { default: "الإدارة", template: "%s | إدارة المتجر" },
@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
-    <Suspense fallback={<AdminLoading />}>
+    <Suspense fallback={<AdminShellSkeleton />}>
       <AdminShell>{children}</AdminShell>
     </Suspense>
   );

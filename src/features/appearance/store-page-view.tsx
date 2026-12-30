@@ -1,10 +1,26 @@
 import { notFound } from "next/navigation";
 import { RichTextView } from "@/features/catalog/rich-text-view";
-import { UiverseLoader } from "@/lib/uiverse-loader";
+import { SkeletonBlock, SkeletonContainer } from "@/lib/skeleton";
 import { getPublishedPage } from "./queries";
 
 export function StorePageSkeleton() {
-  return <UiverseLoader label="جارٍ تحميل الصفحة…" />;
+  return (
+    <SkeletonContainer
+      label="جارٍ تحميل الصفحة…"
+      className="mx-auto max-w-3xl px-3.5 py-8 sm:px-6 sm:py-12"
+    >
+      <SkeletonBlock className="mb-7 h-10 w-64 sm:h-12 sm:w-80" />
+      <div className="panel space-y-4 p-5 sm:p-8">
+        <SkeletonBlock className="h-6 w-44" />
+        <SkeletonBlock className="h-4 w-full" />
+        <SkeletonBlock className="h-4 w-11/12" />
+        <SkeletonBlock className="h-4 w-4/5" />
+        <SkeletonBlock className="mt-6 h-6 w-36" />
+        <SkeletonBlock className="h-4 w-full" />
+        <SkeletonBlock className="h-4 w-5/6" />
+      </div>
+    </SkeletonContainer>
+  );
 }
 
 /** A page the admin wrote, such as the refund policy. */

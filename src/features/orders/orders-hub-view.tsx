@@ -7,13 +7,56 @@ import {
   CheckCircleIcon,
 } from "@/features/catalog/icons";
 import { formatMoney } from "@/lib/money";
-import { UiverseLoader } from "@/lib/uiverse-loader";
+import { SkeletonBlock, SkeletonContainer } from "@/lib/skeleton";
 import { OrderLookupForm } from "./order-lookup-form";
 import { listAuthorizedOrdersForViewer } from "./queries";
 import { formatOrderArabicDate, getOrderStatusInfo } from "./status";
 
 export function OrdersHubSkeleton() {
-  return <UiverseLoader label="جارٍ تحميل صفحة متابعة الطلبات…" />;
+  return (
+    <SkeletonContainer
+      label="جارٍ تحميل صفحة متابعة الطلبات…"
+      className="mx-auto max-w-6xl px-3.5 py-6 sm:px-6 sm:py-10 lg:px-8"
+    >
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 sm:mb-9">
+        <div className="space-y-2">
+          <SkeletonBlock className="h-9 w-52" />
+          <SkeletonBlock className="h-4 w-64 max-w-full" />
+        </div>
+        <SkeletonBlock className="h-10 w-28 rounded-lg" />
+      </div>
+
+      <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="space-y-4 lg:col-span-7">
+          <SkeletonBlock className="h-7 w-48" />
+          {["o1", "o2", "o3"].map((key) => (
+            <div key={key} className="panel space-y-3 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <SkeletonBlock className="h-6 w-36 rounded-md" />
+                <SkeletonBlock className="h-6 w-24 rounded-md" />
+              </div>
+              <SkeletonBlock className="h-4 w-2/3" />
+              <SkeletonBlock className="h-4 w-1/2" />
+            </div>
+          ))}
+        </div>
+
+        <div className="panel panel-raised space-y-4 p-5 sm:p-6 lg:col-span-5">
+          <SkeletonBlock className="h-6 w-36" />
+          <SkeletonBlock className="h-4 w-full" />
+          <div className="space-y-1.5">
+            <SkeletonBlock className="h-3.5 w-28" />
+            <SkeletonBlock className="h-12 w-full rounded-lg" />
+          </div>
+          <div className="space-y-1.5">
+            <SkeletonBlock className="h-3.5 w-32" />
+            <SkeletonBlock className="h-12 w-full rounded-lg" />
+          </div>
+          <SkeletonBlock className="h-12 w-full rounded-lg" />
+        </div>
+      </div>
+    </SkeletonContainer>
+  );
 }
 
 export async function OrdersHubView() {
