@@ -32,6 +32,7 @@ import { FULLSCREEN_VERTEX } from "./shaders";
 import {
   FULL_TURN,
   HALF_TURN,
+  movementFor,
   nearestTurn,
   productAt,
   restingTurn,
@@ -645,8 +646,13 @@ export async function createCardScene(
         return wake();
       }
       if (!grab.moved) {
-        if (Math.hypot(dx, dy) < 7) return;
+        const movement = movementFor(dx, dy, event.pointerType);
+        if (!movement) return;
         clearTimeout(holding);
+        if (movement === "page") {
+          grab = null;
+          return turnTo(Math.round(turn / HALF_TURN) * HALF_TURN);
+        }
         grab.moved = true;
         grab.x = x;
         grab.y = y;
@@ -674,7 +680,7 @@ export async function createCardScene(
     },
     { signal },
   );
-  // Once the card is held, moving up or down must not scroll the page.
+  // Once the card is held or turning, the page must not scroll.
   stage.addEventListener(
     "touchmove",
     (event) => {

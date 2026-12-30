@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   FULL_TURN,
   HALF_TURN,
+  movementFor,
   nearestTurn,
   productAt,
   restingTurn,
@@ -54,5 +55,26 @@ describe("nearestTurn", () => {
     expect(nearestTurn(3 * FULL_TURN - 0.4, 3 * FULL_TURN)).toBeCloseTo(
       3 * FULL_TURN - 0.4,
     );
+  });
+});
+
+describe("movementFor", () => {
+  it("leaves a finger going up or down to the page", () => {
+    expect(movementFor(2, -20, "touch")).toBe("page");
+    expect(movementFor(-9, 12, "touch")).toBe("page");
+  });
+
+  it("turns the card when the finger goes sideways", () => {
+    expect(movementFor(-20, 3, "touch")).toBe("card");
+    expect(movementFor(12, 9, "touch")).toBe("card");
+  });
+
+  it("waits while the finger has hardly moved, so it can still be a hold", () => {
+    expect(movementFor(0, 0, "touch")).toBeNull();
+    expect(movementFor(3, -5, "touch")).toBeNull();
+  });
+
+  it("lets a mouse turn the card in any direction", () => {
+    expect(movementFor(2, -20, "mouse")).toBe("card");
   });
 });
