@@ -65,6 +65,7 @@
 
 - **Stored in our PostgreSQL** (`uploaded_images`) and served from `/media/<id>` with a permanent cache, so there is no storage service to set up or pay for yet. If images start to make the database or its backups large, move them to an object store; only the upload route and `/media` need to change.
 - **Made smaller in the admin's browser** to 1600 px WebP before upload. The server accepts PNG, JPEG and WebP up to 4 MB and checks the file's own bytes. SVG is refused because it can contain scripts.
+- **Shown in the size the page needs** (`src/features/catalog/product-picture.ts`), made by Next.js on the first request. Never put a product's `imageUrl` straight into an `<img>` on a page with many of them.
 - **Logos and share pictures** are saved as PNG or JPEG, because places outside the store may not show WebP. A logo is also saved as a small square for browser tabs.
 - **Not removed yet:** an image taken off a product, or a logo that was replaced, stays in the database, because a copy of the product may still use it.
 

@@ -24,6 +24,7 @@ export function ProductGallery({
         categoryName={categoryName}
         imageUrl={images[selected] ?? images[0] ?? null}
         aspect="poster"
+        sizes="(min-width: 1024px) 420px, 90vw"
         priority
         grayscale={grayscale}
       />

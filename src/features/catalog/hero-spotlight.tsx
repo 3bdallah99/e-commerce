@@ -6,6 +6,7 @@ import { BidiText } from "./bidi-text";
 import type { Category } from "./categories";
 import { CategoryBadge } from "./category-badge";
 import { ArrowForwardIcon, BoltIcon, ClockTimerIcon } from "./icons";
+import { responsivePicture } from "./product-picture";
 
 export type SpotlightItem = {
   id: string;
@@ -61,7 +62,10 @@ export function HeroSpotlight({
                 // biome-ignore lint/performance/noImgElement: Local high-resolution hero artwork
                 <img
                   key={active.id}
-                  src={heroImage}
+                  {...responsivePicture(
+                    heroImage,
+                    "(min-width: 1280px) 800px, (min-width: 1024px) 66vw, 100vw",
+                  )}
                   alt={active.name}
                   loading="eager"
                   decoding="async"
@@ -167,7 +171,7 @@ export function HeroSpotlight({
                   {item.imageUrl && (
                     // biome-ignore lint/performance/noImgElement: Local thumbnail poster
                     <img
-                      src={item.imageUrl}
+                      {...responsivePicture(item.imageUrl, "56px")}
                       alt={item.name}
                       loading="eager"
                       className="h-full w-full object-cover"
