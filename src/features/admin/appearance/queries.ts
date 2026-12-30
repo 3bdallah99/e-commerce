@@ -12,13 +12,13 @@ export async function getSettingsForAdmin(): Promise<StoreSettings> {
   return readStoreSettings();
 }
 
-/** What the picker of featured products shows about each one. */
+/** What the pickers of the home page show about each product. */
 export type FeaturedChoice = {
   id: string;
   name: string;
   imageUrl: string | null;
   featured: boolean;
-  /** Why customers do not see it in the spotlight now, if they do not. */
+  /** Why customers do not see it on the home page now, if they do not. */
   problem: "hidden" | "sold-out" | null;
 };
 

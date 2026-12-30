@@ -431,3 +431,35 @@ export function PaletteIcon(props: IconProps) {
     </svg>
   );
 }
+
+export function LightIcon(props: IconProps) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
+      <path
+        d="M9 18H15M10 21H14M12 3A6 6 0 0 0 8.2 13.65C8.9 14.25 9.3 15.05 9.4 16H14.6C14.7 15.05 15.1 14.25 15.8 13.65A6 6 0 0 0 12 3Z"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+export function SoundIcon({ on, ...props }: IconProps & { on: boolean }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true" {...props}>
+      <path
+        d={
+          on
+            ? "M4 9.5V14.5H7.5L12 18.5V5.5L7.5 9.5H4ZM15.5 9A4.2 4.2 0 0 1 15.5 15M18 6.5A8 8 0 0 1 18 17.5"
+            : "M4 9.5V14.5H7.5L12 18.5V5.5L7.5 9.5H4ZM16 9.5L21 14.5M21 9.5L16 14.5"
+        }
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}

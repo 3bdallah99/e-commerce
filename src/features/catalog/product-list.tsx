@@ -9,10 +9,10 @@ import {
 import { getVisitorPricing } from "@/features/pricing/visitor-pricing";
 import { convertFromBase, formatMoney } from "@/lib/money";
 import { BidiText } from "./bidi-text";
-import { type Carousel3DItem, Carousel3DShowcase } from "./carousel-3d";
 import { CatalogToolbar } from "./catalog-toolbar";
 import { CATEGORY_COLORS, getCategoryHref } from "./categories";
 import { CategoryIcon } from "./category-icons";
+import { DiscoverSection } from "./discover/discover-section";
 import { ExchangeRateNotice } from "./exchange-rate-notice";
 import {
   countProductsByService,
@@ -101,19 +101,6 @@ export async function ProductList({
     displayPrice: formatMoney(convertFromBase(item.priceMinor, rate), currency),
   }));
 
-  const carouselItems: Carousel3DItem[] = allProducts
-    .slice(0, 10)
-    .map((item) => ({
-      id: item.id,
-      slug: item.slug,
-      name: item.name,
-      imageUrl: item.imageUrl,
-      displayPrice: formatMoney(
-        convertFromBase(item.priceMinor, rate),
-        currency,
-      ),
-    }));
-
   const filters = parseCatalogFilters(
     rawParams,
     categories.map(({ slug }) => slug),
@@ -165,8 +152,15 @@ export async function ProductList({
       </section>
     ),
 
-    carousel: ({ title, text }) => (
-      <Carousel3DShowcase items={carouselItems} title={title} text={text} />
+    carousel: (section) => (
+      <DiscoverSection
+        section={section}
+        products={allProducts}
+        chosen={home.carousel}
+        identity={identity}
+        currency={currency}
+        rate={rate}
+      />
     ),
 
     catalog: ({ title, text }) => (

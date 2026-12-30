@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_SETTINGS,
   HOME_SECTION_IDS,
+  MAX_CAROUSEL,
 } from "@/features/appearance/settings";
 import {
   socialLink,
@@ -77,8 +78,12 @@ describe("validateIdentity", () => {
 
 describe("validateHome", () => {
   const sections = DEFAULT_SETTINGS.home.sections;
-  const read = (list: unknown) =>
-    validateHome({ sections: JSON.stringify(list), searchHint: "ابحث" });
+  const read = (list: unknown, carousel: unknown = []) =>
+    validateHome({
+      sections: JSON.stringify(list),
+      carousel: JSON.stringify(carousel),
+      searchHint: "ابحث",
+    });
 
   it("keeps the order and what is hidden, but never hides the catalog", () => {
     const saved = data(
@@ -99,7 +104,24 @@ describe("validateHome", () => {
     expect(read(sections.slice(1)).ok).toBe(false);
     expect(read([...sections.slice(1), sections[1]]).ok).toBe(false);
     expect(read([...sections.slice(1), { id: "other" }]).ok).toBe(false);
-    expect(validateHome({ sections: "{", searchHint: "" }).ok).toBe(false);
+    expect(
+      validateHome({ sections: "{", carousel: "[]", searchHint: "" }).ok,
+    ).toBe(false);
+  });
+
+  it("keeps the chosen products once each, in the admin's order", () => {
+    const { carousel } = data(read(sections, [THIRD, ID, THIRD]));
+    expect(carousel).toEqual([THIRD, ID]);
+  });
+
+  it("refuses products that are not ids, or too many of them", () => {
+    const id = (n: number) =>
+      `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+    const many = Array.from({ length: MAX_CAROUSEL + 1 }, (_, n) => id(n));
+    expect(read(sections, many.slice(1)).ok).toBe(true);
+    for (const carousel of [many, ["x"], {}, null]) {
+      expect(read(sections, carousel).ok).toBe(false);
+    }
   });
 });
 

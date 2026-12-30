@@ -1,5 +1,11 @@
 const LOW_STOCK_THRESHOLD = 5;
 
+/** The words of the compact badge, for places that draw their own. */
+export function stockLabel(stock: number): string {
+  if (stock <= 0) return "نفدت الكمية";
+  return stock <= LOW_STOCK_THRESHOLD ? `متبقٍ ${stock}` : "متوفر فوراً";
+}
+
 /** Small status stamp. Colors are functional (green, yellow, red), not decorative. */
 export function StockBadge({
   stock,
@@ -17,7 +23,7 @@ export function StockBadge({
   if (stock <= LOW_STOCK_THRESHOLD) {
     return (
       <span className="stamp bg-tag text-ink text-[11px]">
-        {compact ? `متبقٍ ${stock}` : `متاح ${stock} فقط`}
+        {compact ? stockLabel(stock) : `متاح ${stock} فقط`}
       </span>
     );
   }
