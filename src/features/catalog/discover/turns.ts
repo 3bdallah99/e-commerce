@@ -25,3 +25,21 @@ export function restingTurn(from: number, turn: number, speed: number): number {
 export function nearestTurn(turn: number, goal: number): number {
   return goal + wrap(turn - goal + HALF_TURN, FULL_TURN) - HALF_TURN;
 }
+
+/** How far a finger moves, in pixels, before it is no longer a tap or a hold. */
+const SLOP = 7;
+
+/**
+ * What a movement is for: sideways turns the card, and a finger going up or
+ * down scrolls the page. The section fills most of a phone, so taking that too
+ * would leave the customer stuck on it. A mouse has a wheel and always turns.
+ */
+export function movementFor(
+  dx: number,
+  dy: number,
+  pointerType: string,
+): "card" | "page" | null {
+  if (Math.hypot(dx, dy) < SLOP) return null;
+  const upOrDown = Math.abs(dy) > Math.abs(dx);
+  return upOrDown && pointerType === "touch" ? "page" : "card";
+}
