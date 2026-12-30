@@ -17,12 +17,55 @@ import {
 } from "@/features/orders/status";
 import { getServerSession, isAdminRole } from "@/lib/auth";
 import { formatMoney } from "@/lib/money";
-import { UiverseLoader } from "@/lib/uiverse-loader";
+import { SkeletonBlock, SkeletonContainer } from "@/lib/skeleton";
 import { signOutAction } from "./actions";
 import { ClaimGuestOrderForm } from "./auth-forms";
 
 export function AccountSkeleton() {
-  return <UiverseLoader label="جارٍ تحميل حسابك وسجل طلباتك…" />;
+  return (
+    <SkeletonContainer
+      label="جارٍ تحميل حسابك وسجل طلباتك…"
+      className="mx-auto max-w-6xl space-y-6 px-3.5 py-6 sm:space-y-8 sm:px-6 sm:py-10 lg:px-8"
+    >
+      <div className="panel panel-raised p-5 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="flex items-start gap-3.5">
+            <SkeletonBlock className="h-13 w-13 shrink-0 rounded-xl" />
+            <div className="space-y-2">
+              <SkeletonBlock className="h-5 w-28 rounded-md" />
+              <SkeletonBlock className="h-7 w-44" />
+              <SkeletonBlock className="h-4 w-52" />
+            </div>
+          </div>
+          <SkeletonBlock className="h-10 w-28 rounded-lg" />
+        </div>
+      </div>
+
+      <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="space-y-4 lg:col-span-8">
+          <SkeletonBlock className="h-7 w-44" />
+          {["a1", "a2", "a3"].map((key) => (
+            <div key={key} className="panel space-y-3 p-4 sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <SkeletonBlock className="h-6 w-36 rounded-md" />
+                <SkeletonBlock className="h-6 w-24 rounded-md" />
+              </div>
+              <SkeletonBlock className="h-4 w-3/4" />
+              <SkeletonBlock className="h-4 w-1/2" />
+            </div>
+          ))}
+        </div>
+
+        <div className="panel space-y-4 p-5 sm:p-6 lg:col-span-4">
+          <SkeletonBlock className="h-6 w-32" />
+          <SkeletonBlock className="h-4 w-full" />
+          <SkeletonBlock className="h-11 w-full rounded-lg" />
+          <SkeletonBlock className="h-11 w-full rounded-lg" />
+          <SkeletonBlock className="h-11 w-full rounded-lg" />
+        </div>
+      </div>
+    </SkeletonContainer>
+  );
 }
 
 export async function AccountView() {

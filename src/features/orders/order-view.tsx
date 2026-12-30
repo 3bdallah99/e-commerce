@@ -13,7 +13,7 @@ import {
   ShieldCheckIcon,
 } from "@/features/catalog/icons";
 import { BASE_CURRENCY, formatMoney } from "@/lib/money";
-import { UiverseLoader } from "@/lib/uiverse-loader";
+import { SkeletonBlock, SkeletonContainer } from "@/lib/skeleton";
 import { CopyButton } from "./copy-button";
 import { DeliveryNote } from "./delivery-note";
 import { OrderAnswers } from "./order-answers";
@@ -27,7 +27,52 @@ import {
 import { TransferCard } from "./transfer-card";
 
 export function OrderSkeleton() {
-  return <UiverseLoader label="جارٍ تحميل تفاصيل الطلب…" />;
+  return (
+    <SkeletonContainer
+      label="جارٍ تحميل تفاصيل الطلب…"
+      className="mx-auto max-w-5xl space-y-6 px-3.5 py-6 sm:space-y-8 sm:px-6 sm:py-10 lg:px-8"
+    >
+      <div className="panel panel-raised space-y-4 p-5 sm:p-8">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap gap-2">
+              <SkeletonBlock className="h-6 w-32 rounded-md" />
+              <SkeletonBlock className="h-6 w-28 rounded-md" />
+            </div>
+            <SkeletonBlock className="h-8 w-64 max-w-full" />
+            <SkeletonBlock className="h-4 w-80 max-w-full" />
+          </div>
+          <SkeletonBlock className="h-10 w-32 rounded-md" />
+        </div>
+      </div>
+
+      <div className="panel space-y-4 p-5 sm:p-6">
+        <SkeletonBlock className="h-7 w-40" />
+        {["i1", "i2"].map((key) => (
+          <div key={key} className="flex items-center gap-3.5">
+            <SkeletonBlock className="h-18 w-14 shrink-0 rounded-md" />
+            <div className="min-w-0 flex-1 space-y-2">
+              <SkeletonBlock className="h-5 w-3/4" />
+              <SkeletonBlock className="h-4 w-1/2" />
+            </div>
+            <SkeletonBlock className="h-6 w-20" />
+          </div>
+        ))}
+      </div>
+
+      <div className="panel space-y-3 p-5 sm:p-6">
+        <SkeletonBlock className="h-6 w-36" />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <SkeletonBlock className="h-4 w-44" />
+          <SkeletonBlock className="h-4 w-52" />
+        </div>
+        <div className="stitch-t flex items-center justify-between pt-4">
+          <SkeletonBlock className="h-5 w-28" />
+          <SkeletonBlock className="h-8 w-32 rounded-md" />
+        </div>
+      </div>
+    </SkeletonContainer>
+  );
 }
 
 export async function OrderView({

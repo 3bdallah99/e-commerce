@@ -1,11 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { SignInForm } from "@/features/accounts/auth-forms";
+import { AuthFormSkeleton, SignInForm } from "@/features/accounts/auth-forms";
 import { sanitizeRedirectPath } from "@/features/accounts/validation";
 import { getStoreSettings } from "@/features/appearance/queries";
 import { getServerSession, isAdminRole } from "@/lib/auth";
-import { UiverseLoader } from "@/lib/uiverse-loader";
 
 export const metadata: Metadata = {
   title: "تسجيل الدخول",
@@ -42,7 +41,7 @@ async function SignInContent({
 export default function SignInPage({ searchParams }: PageProps<"/sign-in">) {
   return (
     <main>
-      <Suspense fallback={<UiverseLoader label="جارٍ تجهيز تسجيل الدخول…" />}>
+      <Suspense fallback={<AuthFormSkeleton label="جارٍ تجهيز تسجيل الدخول…" />}>
         <SignInContent searchParams={searchParams} />
       </Suspense>
     </main>

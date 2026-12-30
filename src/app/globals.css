@@ -524,6 +524,19 @@ body::after {
     width: max-content;
     animation: marquee 38s linear infinite;
   }
+
+  /* Palette-aware loading placeholder; uses only theme variables. */
+  .skeleton {
+    border-radius: 0.5rem;
+    background: linear-gradient(
+      110deg,
+      color-mix(in srgb, var(--bone) 8%, var(--ink-3)) 25%,
+      color-mix(in srgb, var(--bone) 17%, var(--ink-3)) 37%,
+      color-mix(in srgb, var(--bone) 8%, var(--ink-3)) 63%
+    );
+    background-size: 200% 100%;
+    animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  }
 }
 
 @keyframes marquee {
@@ -532,8 +545,21 @@ body::after {
   }
 }
 
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .marquee-track {
+    animation: none;
+  }
+
+  .skeleton {
     animation: none;
   }
 }

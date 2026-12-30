@@ -3,12 +3,82 @@ import { signOutAction } from "@/features/accounts/actions";
 import { getStoreSettings } from "@/features/appearance/queries";
 import { StoreMark } from "@/features/brand/logo";
 import { ArrowBackIcon } from "@/features/catalog/icons";
-import { UiverseLoader } from "@/lib/uiverse-loader";
+import { SkeletonBlock, SkeletonContainer } from "@/lib/skeleton";
 import { AdminNav } from "./admin-nav";
 import { resolveAdminPageAccess } from "./auth";
 
 export function AdminLoading() {
-  return <UiverseLoader label="جارٍ التحميل…" />;
+  return (
+    <SkeletonContainer label="جارٍ التحميل…" className="space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-2">
+          <SkeletonBlock className="h-7 w-44" />
+          <SkeletonBlock className="h-4 w-64 max-w-full" />
+        </div>
+        <SkeletonBlock className="h-10 w-32 rounded-lg" />
+      </div>
+
+      <div className="adm-card flex flex-wrap items-center gap-2.5 p-3">
+        <SkeletonBlock className="h-10 flex-1 min-w-44 rounded-lg" />
+        <SkeletonBlock className="h-10 w-24 rounded-lg" />
+        <SkeletonBlock className="h-10 w-24 rounded-lg" />
+      </div>
+
+      <div className="space-y-3">
+        {["r1", "r2", "r3", "r4"].map((key) => (
+          <div
+            key={key}
+            className="adm-card flex flex-wrap items-center justify-between gap-4 p-4"
+          >
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <SkeletonBlock className="h-12 w-12 shrink-0 rounded-lg" />
+              <div className="min-w-0 flex-1 space-y-2">
+                <SkeletonBlock className="h-4 w-2/3" />
+                <SkeletonBlock className="h-3.5 w-1/3" />
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <SkeletonBlock className="h-6 w-20 rounded-md" />
+              <SkeletonBlock className="h-9 w-20 rounded-lg" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </SkeletonContainer>
+  );
+}
+
+/** Matches AdminShell on initial /admin loads so the sidebar does not jump in. */
+export function AdminShellSkeleton() {
+  return (
+    <div className="flex min-h-dvh flex-col md:flex-row">
+      <aside className="border-b border-bone/12 bg-ink-2 md:sticky md:top-0 md:h-dvh md:w-56 md:shrink-0 md:border-e md:border-b-0">
+        <div className="flex h-full flex-wrap items-center gap-x-2 gap-y-2 px-3 py-2.5 md:flex-col md:flex-nowrap md:items-stretch md:gap-2 md:p-4">
+          <div className="flex items-center gap-2.5 md:mb-4 md:px-2">
+            <SkeletonBlock className="h-8 w-8 shrink-0 rounded-lg" />
+            <div className="space-y-1.5">
+              <SkeletonBlock className="h-4 w-20" />
+              <SkeletonBlock className="h-3 w-12" />
+            </div>
+          </div>
+          <div className="flex gap-2 md:flex-col md:gap-1.5">
+            {["n1", "n2", "n3", "n4"].map((key) => (
+              <SkeletonBlock
+                key={key}
+                className="h-10 w-20 rounded-lg md:w-full"
+              />
+            ))}
+          </div>
+        </div>
+      </aside>
+
+      <main className="min-w-0 flex-1 px-4 py-5 sm:px-6 sm:py-7">
+        <div className="mx-auto max-w-6xl">
+          <AdminLoading />
+        </div>
+      </main>
+    </div>
+  );
 }
 
 function ForbiddenNotice({ email }: { email: string }) {

@@ -14,7 +14,7 @@ import {
 } from "@/features/catalog/icons";
 import { listVisibleCategories } from "@/features/catalog/queries";
 import { formatMoney } from "@/lib/money";
-import { UiverseLoader } from "@/lib/uiverse-loader";
+import { SkeletonBlock, SkeletonContainer } from "@/lib/skeleton";
 import {
   clearCartAction,
   removeCartLineAction,
@@ -24,7 +24,66 @@ import { MAX_QTY_PER_ITEM } from "./cart-cookie";
 import { loadServerCart } from "./queries";
 
 export function CartSkeleton() {
-  return <UiverseLoader label="جارٍ تحميل سلة المشتريات…" />;
+  return (
+    <SkeletonContainer
+      label="جارٍ تحميل سلة المشتريات…"
+      className="mx-auto max-w-7xl px-3.5 py-6 sm:px-6 sm:py-10 lg:px-8"
+    >
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-3 sm:mb-8">
+        <div className="space-y-2">
+          <SkeletonBlock className="h-9 w-48" />
+          <SkeletonBlock className="h-4 w-64 max-w-full" />
+        </div>
+        <div className="flex gap-2">
+          <SkeletonBlock className="h-10 w-24 rounded-lg" />
+          <SkeletonBlock className="h-10 w-28 rounded-lg" />
+        </div>
+      </div>
+
+      <div className="grid items-start gap-6 lg:grid-cols-12 lg:gap-8">
+        <div className="space-y-3.5 sm:space-y-4 lg:col-span-8">
+          {["l1", "l2", "l3"].map((key) => (
+            <div
+              key={key}
+              className="panel flex flex-col gap-3.5 p-3.5 sm:flex-row sm:items-center sm:gap-4 sm:p-5"
+            >
+              <div className="flex flex-1 items-start gap-3.5 sm:items-center sm:gap-4">
+                <SkeletonBlock className="h-24 w-18 shrink-0 rounded-md sm:h-28 sm:w-21" />
+                <div className="min-w-0 flex-1 space-y-2">
+                  <SkeletonBlock className="h-5 w-24 rounded-md" />
+                  <SkeletonBlock className="h-5 w-3/4" />
+                  <SkeletonBlock className="h-4 w-1/2" />
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-3 sm:flex-col sm:items-end">
+                <SkeletonBlock className="h-7 w-24 rounded-md" />
+                <SkeletonBlock className="h-10 w-28 rounded-lg" />
+              </div>
+            </div>
+          ))}
+        </div>
+
+        <div className="panel panel-raised space-y-5 p-5 sm:p-6 lg:col-span-4">
+          <SkeletonBlock className="h-7 w-32" />
+          <div className="space-y-3">
+            <div className="flex justify-between">
+              <SkeletonBlock className="h-4 w-24" />
+              <SkeletonBlock className="h-4 w-12" />
+            </div>
+            <div className="flex justify-between">
+              <SkeletonBlock className="h-4 w-28" />
+              <SkeletonBlock className="h-4 w-20" />
+            </div>
+          </div>
+          <div className="stitch-t flex items-center justify-between pt-4">
+            <SkeletonBlock className="h-5 w-24" />
+            <SkeletonBlock className="h-9 w-28 rounded-md" />
+          </div>
+          <SkeletonBlock className="h-12 w-full rounded-lg" />
+        </div>
+      </div>
+    </SkeletonContainer>
+  );
 }
 
 export async function CartView() {

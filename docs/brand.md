@@ -59,7 +59,7 @@ The PlayVault mark is a **chipped Royal Purple ticket** outlined in bone (`#f4ee
 - **Wheatpaste Cards**: `.paper` + `.tape` / `.tape-lilac` inside `.poster-grid` (2 columns on mobile phones, 3 on tablet, 4 on desktop).
 - **Touch Targets & Inputs**: Mobile interactive controls use at least `44px` height (`min-h-11` / `min-h-12`), text inputs use `text-base sm:text-sm` (`16px` on mobile to prevent iOS zoom), and `MobileBottomNav` is rendered outside `<header>` so `backdrop-filter` never traps `position: fixed`.
 - **Dashboard:** `/admin` is a work tool, so it uses the same colours with flat, compact parts (`.adm-*` in `src/app/globals.css`): no tape, tilt, offset shadows or display font.
-- **Attributed Uiverse.io Element**: `src/lib/uiverse-loader.{tsx,css}` (`alexruix/tame-fly-42`) keeps its MIT license credit.
+- **Loading Skeletons**: Palette-aware `.skeleton` shimmer blocks (`src/lib/skeleton.tsx`, `src/app/globals.css`) match each route's layout (`.panel` on the storefront, flat `.adm-card` in `/admin`) and respect `prefers-reduced-motion`.
 - **Discover section** (`src/features/catalog/discover/`): the brick wall as a real place. On large screens a torch searches a dark wall of posters; on phones a holographic card spins in front of the same wall. Both take their colors from the tokens above, and light ends in halftone dots, never in a plain neon glow.
 
 ## 6. Catalog Scope
